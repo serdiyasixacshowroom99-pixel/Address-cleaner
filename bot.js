@@ -1,5 +1,5 @@
 // ============================================================
-//  SERDIYA ADDRESS BOT v9.8 — MASTER (AUTO-SAVE)
+//  SERDIYA ADDRESS BOT v10.0 — MASTER (AUTO-SAVE)
 //  Flow: Address → Regex clean → (AI sirf mushkil pe) → Validate
 //        → India Post pincode check → SEEDHA Google Sheet
 //  Telegram jawab SIRF: PPD ya phone/pincode/COD missing
@@ -10,6 +10,7 @@ const { Telegraf } = require("telegraf");
 const { google } = require("googleapis");
 const express = require("express");
 const { MongoClient } = require("mongodb");
+const zlib = require("zlib"); // .xlsx (ZIP) kholne ke liye — Node ka apna, koi nayi library nahi
 
 // ---------------- ENV VARIABLES (Render me set karo) ----------------
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -505,7 +506,7 @@ const PRODUCT_WORDS_SRC =
 const PRODUCT_DEV_RE = /^(?:\d+\s*)?(?:कड़ा|कडा|कड़े|चेन|चैन|चेइन|अंगूठी|अंगुठी|अँगूठी|बाली|बालि|लॉकेट|लोकेट|माला|हार|पायल|पाजेब|झुमका|झुमकी|झुमर|कंगन|चूड़ी|चुड़ी|ब्रेसलेट|ब्रासलेट|मंगलसूत्र|मंगलसुत्र|रखडी|राखड़ी|राखी|गलचेन|गलाचेन|गोखरू|गोखरु|नथनी|नथ|टागडी|तगड़ी|कमरबंद|बाजूबंद|मांगटीका|कोंबो|कोम्बो|सेट|फुल|फूल|जोड़ी|जोडी|मुरका|कंठी|पेंडल|पेंडेंट)(?:\s|$|[+,\d])/;
 
 // Asli address ke sanket — inme se koi shabd ho to line KABHI product nahi mani jayegi
-const ADDRESS_HINT_RE = /\b(road|rd|marg|nagar|nagri|colony|street|gali|chowk|chauraha|circle|bazar|bazaar|market|mandi|mohalla|pura|puram|wadi|vihar|park|complex|society|apartment|tower|plaza|building|niwas|nivas|bhawan|bhavan|sadan|villa|house|makan|plot|flat|room|shop|ward|sector|block|phase|line|near|opp|opposite|behind|samne|pass|paas|village|vill|gaon|gram|post|po|dist|district|jila|tehsil|tahsil|teh|taluka|taluk|city|state|station|stand|bus|depot|school|college|vidyalay\w*|shala|hospital|clinic|medical|temple|mandir|masjid|church|gurudwara|bank|atm|petrol|pump|hotel|dhaba|restaurant|garden|chakki|store|stor|agency|office|factory|godown|godam|farm|dairy|tanki|talab|nadi|pul|bridge|highway|nh|sh|bypass|main|new|old|purana|naya|auto|mobile|motor|cycle|tyre|hardware|electric|electronics|furniture|marble|granite|cement|steel|iron|glass|paint|tiles|sanitary|kirana|karyana|general|provision|super|mart|super\s*market|sweet|mishthan|bhandar|namkeen|bakery|cafe|tea|chai|juice|dairy|milk|gas|cylinder|salon|parlour|parlor|beauty|cloth|garment|readymade|fashion|footwear|shoe|jewell?er|opticals?|computer|mobil|photo|studio|press|xerox|stationery|book|toy|gift|sports|hard\s*ware|traders?|trading|enterprises?|industries|udyog|company|pvt|ltd|centre|center|point|palace|residency|heights|enclave|estate|corner|junction|crossing|naka|phatak|tiraha|mata|devi|maharaj|baba|swami|guru|shri|shree|sri|sant|dev)\b/i;
+const ADDRESS_HINT_RE = /\b(road|rd|marg|nagar|nagri|colony|street|gali|chowk|chauraha|circle|bazar|bazaar|market|mandi|mohalla|pura|puram|wadi|vihar|park|complex|society|apartment|tower|plaza|building|niwas|nivas|bhawan|bhavan|sadan|villa|house|makan|plot|flat|room|shop|ward|sector|block|phase|line|near|opp|opposite|behind|samne|pass|paas|village|vill|gaon|gram|post|po|dist|district|jila|tehsil|tahsil|teh|taluka|taluk|city|state|station|stand|bus|depot|school|college|vidyalay\w*|shala|hospital|clinic|medical|temple|mandir|masjid|church|gurudwara|bank|atm|petrol|pump|hotel|dhaba|restaurant|garden|chakki|store|stor|agency|office|factory|godown|godam|farm|dairy|tanki|talab|nadi|pul|bridge|highway|nh|sh|bypass|main|new|old|purana|naya|auto|mobile|motor|cycle|tyre|hardware|electric|electronics|furniture|marble|granite|cement|steel|iron|glass|paint|tiles|sanitary|kirana|karyana|general|provision|super|mart|super\s*market|sweet|mishthan|bhandar|namkeen|bakery|cafe|tea|chai|juice|dairy|milk|gas|cylinder|salon|parlour|parlor|beauty|cloth|garment|readymade|fashion|footwear|shoe|jewell?ers?|jewell?ery|jwell?ers?|jwell?ery|jwelary|sarafa|saraf|zaveri|imitation|opticals?|computer|mobil|photo|studio|press|xerox|stationery|book|toy|gift|sports|hard\s*ware|traders?|trading|enterprises?|industries|udyog|company|pvt|ltd|centre|center|point|palace|residency|heights|enclave|estate|corner|junction|crossing|naka|phatak|tiraha|mata|devi|maharaj|baba|swami|guru|shri|shree|sri|sant|dev)\b/i;
 
 const PRODUCT_LINE_RE = new RegExp(
   `^(?:${PRODUCT_WORDS_SRC})\\b(?!\\s+(?:road|marg|nagar|chowk|chauraha|gali|colony|street|bazar|bazaar|market|mohalla|pura|puram|wadi|park|vihar|complex|mandi|gaon|gram|niwas|bhawan|sadan|villa|house|society|apartment))`,
@@ -674,6 +675,136 @@ function normalizeRaw(raw) {
 }
 
 const COD_WORDS = "cod|c\\.?o\\.?d\\.?|payment|pement|pyment|paymet|paymnt|pymt|pymet|peyment|pay|cash|amount|total|rate";
+
+
+// ============================================================
+//  📄 EXCEL (.xlsx) PADHNE WALA — koi NAYI library nahi lagti.
+//  .xlsx asal me ek ZIP hai; Node ke apne zlib se khol kar
+//  column A ki saari lines nikal lete hai.
+// ============================================================
+// ===== Chhota XLSX reader — KOI nayi library nahi, Node ka apna zlib =====
+
+// ZIP ke andar ki files nikalo (central directory se — sabse bharosemand)
+function unzip(buf) {
+  const files = {};
+  // End of Central Directory dhundho (peeche se)
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0 && i > buf.length - 66000; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("ZIP kharab hai (EOCD nahi mila)");
+  const count = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16); // central directory ka start
+  for (let n = 0; n < count; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10);
+    const compSize = buf.readUInt32LE(p + 20);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const localOff = buf.readUInt32LE(p + 42);
+    const name = buf.toString("utf8", p + 46, p + 46 + nameLen);
+    // Local header se asli data ka offset
+    const lNameLen = buf.readUInt16LE(localOff + 26);
+    const lExtraLen = buf.readUInt16LE(localOff + 28);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    try {
+      files[name] = method === 0 ? raw : zlib.inflateRawSync(raw);
+    } catch { /* is file ko chhod do */ }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+const unescapeXml = (s) =>
+  s.replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d))
+   .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+   .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+   .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+   .replace(/&amp;/g, "&");
+
+// <si> ke andar ke saare <t> jod do (rich-text wale cell ke liye)
+function sharedStrings(xml) {
+  if (!xml) return [];
+  const out = [];
+  const siRe = /<si>([\s\S]*?)<\/si>/g;
+  let m;
+  while ((m = siRe.exec(xml))) {
+    let txt = "";
+    const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+    let t;
+    while ((t = tRe.exec(m[1]))) txt += unescapeXml(t[1]);
+    out.push(txt);
+  }
+  return out;
+}
+
+// Sheet ka column A padho
+function columnA(xml, shared) {
+  const rows = [];
+  const rowRe = /<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+  let r;
+  while ((r = rowRe.exec(xml))) {
+    const rowNum = +r[1];
+    const cRe = /<c\s+[^>]*r="([A-Z]+)(\d+)"([^>]*)>([\s\S]*?)<\/c>/g;
+    let c, val = "";
+    while ((c = cRe.exec(r[2]))) {
+      if (c[1] !== "A") continue;                       // sirf column A
+      const attrs = c[3] || "";
+      const body = c[4] || "";
+      const tMatch = /t="([^"]+)"/.exec(attrs);
+      const type = tMatch ? tMatch[1] : "n";
+      if (type === "s") {
+        const v = /<v>([\s\S]*?)<\/v>/.exec(body);
+        if (v) val = shared[+v[1]] ?? "";
+      } else if (type === "inlineStr") {
+        let txt = "";
+        const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+        let t;
+        while ((t = tRe.exec(body))) txt += unescapeXml(t[1]);
+        val = txt;
+      } else {
+        const v = /<v>([\s\S]*?)<\/v>/.exec(body);
+        if (v) val = unescapeXml(v[1]);
+      }
+      break;
+    }
+    rows[rowNum - 1] = val;
+  }
+  return rows;
+}
+
+// Buffer se column A ki saari lines (khali hataye bina — index bana rehta hai)
+function readColumnA(buf) {
+  const files = unzip(buf);
+  const shared = sharedStrings(files["xl/sharedStrings.xml"]?.toString("utf8"));
+  const sheetName = Object.keys(files)
+    .filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
+    .sort()[0];
+  if (!sheetName) throw new Error("Sheet nahi mila");
+  return columnA(files[sheetName].toString("utf8"), shared);
+}
+
+
+// CSV bhi chalega — pehla column, quotes ka dhyan rakhte hue
+function csvColumnA(text) {
+  const rows = [];
+  let cell = "", row = [], q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n") { row.push(cell); rows.push(row[0] || ""); row = []; cell = ""; }
+    else if (ch !== "\r") cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row[0] || ""); }
+  return rows;
+}
 
 // ============================================================
 //  FORMAT ENFORCER — output ka order HAMESHA fix rahe:
@@ -1336,7 +1467,7 @@ const PIN_STATE = {
 };
 
 // ============================================================
-//  ADDRESS FITTER (v9.8) — booking ke time lamba address KAT jata hai,
+//  ADDRESS FITTER (v10.0) — booking ke time lamba address KAT jata hai,
 //  isliye ASLI address (naam / phone / pincode / COD / weight ko CHHOD kar)
 //  ko 100 character ke andar laate hai.
 //
@@ -1797,7 +1928,7 @@ async function appendRowsToSheet(entries) {
 // ============================================================
 bot.start((ctx) =>
   ctx.reply(
-    "🙏 Serdiya Address Bot v9.8 (Auto-Save)\n\n" +
+    "🙏 Serdiya Address Bot v10.0 (Auto-Save)\n\n" +
       "Bas address bhej do (TEXT ya PHOTO 📷) — main khud clean karke SEEDHA Sheet me daal dunga.\n\n" +
       "Jawab sirf tab aayega jab:\n" +
       "🚫 PPD parcel ho (save nahi hoga)\n" +
@@ -1816,7 +1947,8 @@ async function processQueue() {
   while (queue.length) {
     const job = queue.shift();
     try {
-      await handleAddress(job.ctx, job.raw, job.photo, job.isEdit);
+      if (job.isFile) await handleFile(job.ctx, job.doc);
+      else await handleAddress(job.ctx, job.raw, job.photo, job.isEdit);
     } catch (e) {
       console.error("Queue error:", e.message);
     }
@@ -1849,6 +1981,18 @@ bot.on("photo", (ctx) => {
   if (!isAdmin(ctx)) return skipNonAdmin(ctx);
   const photos = ctx.message.photo;
   queue.push({ ctx, raw: null, photo: photos[photos.length - 1].file_id });
+  processQueue();
+});
+
+// 📄 EXCEL / CSV FILE — PPD chat me, baaki sab Sheet me
+bot.on("document", (ctx) => {
+  if (!isAdmin(ctx)) return skipNonAdmin(ctx);
+  const d = ctx.message.document || {};
+  const naam = String(d.file_name || "").toLowerCase();
+  if (!/\.(xlsx|csv)$/.test(naam)) {
+    return tgRetry(() => ctx.reply("⚠️ Sirf .xlsx ya .csv file bhejo (address column A me)."));
+  }
+  queue.push({ ctx, isFile: true, doc: d });
   processQueue();
 });
 
@@ -1907,6 +2051,16 @@ async function handleAddress(ctx, raw, photoFileId, isEdit) {
     );
   }
 
+  const r = await cleanOneAddress(raw);
+  return await saveAndReply(ctx, raw, r.cleaned, r.errors, replyTo);
+}
+
+// ============================================================
+//  EK ADDRESS SAAF KARO — yahi pipeline Telegram message aur
+//  Excel file DONO istemal karte hai (ek hi jagah, do nakal nahi).
+//  Ye function ctx ko haath nahi lagata — sirf saaf address lautata hai.
+// ============================================================
+async function cleanOneAddress(raw) {
   // ---------- STEP 1: Regex clean ----------
   let cleaned = regexParse(raw);
   // Devanagari TURANT Hinglish karo — taaki aage ka "AI ne kya hataya" check
@@ -1966,7 +2120,7 @@ async function handleAddress(ctx, raw, photoFileId, isEdit) {
     if (la.applied.length) cleaned = la.text;
   }
 
-  // ---------- STEP 3b: Address ko 100 character me fit karo (v9.8) ----------
+  // ---------- STEP 3b: Address ko 100 character me fit karo (v10.0) ----------
   // Booking ke time lamba address KAT jata hai. Naam / phone / pincode / COD / weight
   // ko haath nahi lagta — sirf beech ka ASLI address chhota hota hai, aur wo bhi
   // TABHI jab 100 se bada ho. (validate() upar hi ho chuka hai — poore address par.)
@@ -1980,6 +2134,126 @@ async function handleAddress(ctx, raw, photoFileId, isEdit) {
     }
   }
 
+  return { cleaned, errors, warnings };
+}
+
+// ============================================================
+//  📄 EXCEL / CSV FILE — ek-ek address saaf karke:
+//      🚫 PPD  → CHAT me likhega (Sheet me KABHI nahi)
+//      ✅ baaki → SEEDHA Sheet me
+//  Beech-beech me "kitna hua" bata deta hai. Koi address chhuta
+//  nahi — jo save na ho paye uski alag list aati hai.
+// ============================================================
+const PPD_RE = /\bp\.?\s?p\.?\s?d\.?\b|pre\s*-?\s*paid/i;
+
+async function handleFile(ctx, doc) {
+  const naam = String(doc.file_name || "file");
+  let rows;
+  try {
+    const link = await ctx.telegram.getFileLink(doc.file_id);
+    const res = await fetch(link.href);
+    if (!res.ok) throw new Error("download fail " + res.status);
+    const buf = Buffer.from(await res.arrayBuffer());
+    rows = /\.csv$/i.test(naam) ? csvColumnA(buf.toString("utf8")) : readColumnA(buf);
+  } catch (e) {
+    return tgRetry(() => ctx.reply("❌ File khul nahi payi: " + String(e.message).substring(0, 150)));
+  }
+
+  // Khali aur bahut chhoti lines hatao (header waghera)
+  const list = rows
+    .map((x) => String(x == null ? "" : x).trim())
+    .filter((x) => x.length > 15 && /\d/.test(x));
+
+  if (!list.length) {
+    return tgRetry(() => ctx.reply("⚠️ File me koi address nahi mila (column A me address hone chahiye)."));
+  }
+
+  let note = null;
+  try {
+    note = await ctx.reply(`📄 *${naam}*\n\n${list.length} address mile — kaam shuru 🙏`, {
+      parse_mode: "Markdown",
+    });
+  } catch { /* chalne do */ }
+  const edit = async (txt) => {
+    if (!note) return false;
+    try {
+      await ctx.telegram.editMessageText(note.chat.id, note.message_id, undefined, txt, {
+        parse_mode: "Markdown",
+      });
+      return true;
+    } catch { return false; } // same text ho to Telegram mana kar deta hai — koi baat nahi
+  };
+  // Markdown kabhi-kabhi fail hota hai (address me * _ ` ho to) —
+  // tab SAADA text me bhej do, par message KABHI khona nahi chahiye.
+  const bolo = async (txt) => {
+    try { return await tgRetry(() => ctx.reply(txt, { parse_mode: "Markdown" })); }
+    catch { try { return await tgRetry(() => ctx.reply(txt.replace(/[*`_]/g, ""))); } catch (e) {
+      console.error("Reply fail:", e.message); } }
+  };
+
+  const ppd = [], fail = [];
+  let saved = 0, check = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const raw = list[i];
+    // 🚫 PPD — Sheet me KABHI nahi
+    if (PPD_RE.test(raw)) {
+      let saaf = raw;
+      try { saaf = (await cleanOneAddress(raw)).cleaned; } catch { /* raw hi dikha do */ }
+      ppd.push({ n: i + 1, text: saaf });
+      continue;
+    }
+    try {
+      const r = await cleanOneAddress(raw);
+      const hard = r.errors.filter((e) =>
+        /phone|pincode|COD amount|MISSING|NAHI mila|nahi mila/i.test(e)
+      );
+      await appendOneRow(raw, r.cleaned, hard.length ? "CHECK" : "OK",
+        hard.join(" | ").substring(0, 400));
+      saved++;
+      if (hard.length) check++;
+    } catch (e) {
+      fail.push({ n: i + 1, why: String(e.message).substring(0, 80) });
+      console.error(`File row ${i + 1} fail:`, e.message);
+    }
+    // Google Sheets ki 60 write/minute limit — wahi 1.2s ka gap
+    if (i < list.length - 1) await sleep(1200);
+    if ((i + 1) % 25 === 0) {
+      await edit(`📄 *${naam}*\n\n⏳ ${i + 1}/${list.length} ho gaye…\n✅ Sheet: ${saved}   🚫 PPD: ${ppd.length}`);
+    }
+  }
+
+  const summary =
+    `📄 *${naam}* — *HO GAYA* ✅\n\n` +
+    `कुल: ${list.length}\n` +
+    `✅ Sheet me gaye: ${saved}${check ? `  (${check} पर CHECK लिखा है)` : ""}\n` +
+    `🚫 PPD (Sheet में नहीं): ${ppd.length}` +
+    (fail.length ? `\n❌ save नहीं हो पाए: ${fail.length}` : "");
+  // Edit na ho paye to NAYA message bhejo — summary kabhi chhutni nahi chahiye
+  if (!(await edit(summary))) await bolo(summary);
+
+  // 🚫 PPD wale CHAT me — tukdo me (Telegram ki 4096 ki limit)
+  if (ppd.length) {
+    let buf = `🚫 *PPD (PREPAID) — ये Sheet में नहीं गए*\n_इनको अलग से handle करो 🙏_\n\n`;
+    const flush = async () => { if (buf.trim()) await bolo(buf); buf = ""; };
+    for (const p of ppd) {
+      const block = `*Row ${p.n}*\n\`\`\`\n${p.text}\n\`\`\`\n`;
+      if (buf.length + block.length > 3500) await flush();
+      buf += block;
+    }
+    await flush();
+  }
+
+  if (fail.length) {
+    const txt = fail.map((f) => `• Row ${f.n}: ${f.why}`).join("\n").substring(0, 3500);
+    await bolo(`❌ *ये save नहीं हो पाए — दोबारा भेज दो*\n\n${txt}`);
+  }
+}
+
+// ============================================================
+//  SAAF ADDRESS ko Sheet me daalo aur (zarurat ho to) jawab do
+// ============================================================
+async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
   // ---------- STEP 4: Sheet me SEEDHA save ----------
   // NOTE (v7.2): India Post pincode-milaan poori tarah BAND.
   // Reseller ka likha pincode hi final hai — bot na suggestion deta hai, na warning.
@@ -2014,7 +2288,7 @@ async function handleAddress(ctx, raw, photoFileId, isEdit) {
 }
 
 const app = express();
-app.get("/", (req, res) => res.send("Serdiya Address Bot v9.8 chal raha hai ✅"));
+app.get("/", (req, res) => res.send("Serdiya Address Bot v10.0 chal raha hai ✅"));
 app.listen(process.env.PORT || 3000, () => console.log("Health server up"));
 
 // Crash protection — koi bhi unhandled error process ko band NAHI karega
@@ -2023,7 +2297,7 @@ process.on("uncaughtException", (e) => console.error("Uncaught exception:", e?.m
 
 initLearning(); // Launch se PEHLE — 409 deploy-overlap aaye to bhi learning zaroor chale
 bot.launch()
-  .then(() => console.log("🤖 Serdiya Address Bot v9.8 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
+  .then(() => console.log("🤖 Serdiya Address Bot v10.0 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
   .catch((e) => console.log("⚠️ Launch me dikkat (deploy overlap — apne aap theek ho jata hai):", e.message));
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));

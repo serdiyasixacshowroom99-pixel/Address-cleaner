@@ -1,7 +1,7 @@
 {
   "name": "serdiya-address-bot",
-  "version": "9.8.0",
-  "description": "Serdiya Address Bot v9.8 MASTER - removes ONE item at a time and stops the moment it fits (no more over-cutting)",
+  "version": "10.0.0",
+  "description": "Serdiya Address Bot v10.0 MASTER - Excel/CSV file support: PPD rows reported in chat, the rest saved to the Sheet",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js"
