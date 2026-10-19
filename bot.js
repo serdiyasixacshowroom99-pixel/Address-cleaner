@@ -1,5 +1,5 @@
 // ============================================================
-//  SERDIYA ADDRESS BOT v10.0 — MASTER (AUTO-SAVE)
+//  SERDIYA ADDRESS BOT v10.1 — MASTER (AUTO-SAVE)
 //  Flow: Address → Regex clean → (AI sirf mushkil pe) → Validate
 //        → India Post pincode check → SEEDHA Google Sheet
 //  Telegram jawab SIRF: PPD ya phone/pincode/COD missing
@@ -1467,7 +1467,7 @@ const PIN_STATE = {
 };
 
 // ============================================================
-//  ADDRESS FITTER (v10.0) — booking ke time lamba address KAT jata hai,
+//  ADDRESS FITTER (v10.1) — booking ke time lamba address KAT jata hai,
 //  isliye ASLI address (naam / phone / pincode / COD / weight ko CHHOD kar)
 //  ko 100 character ke andar laate hai.
 //
@@ -1928,7 +1928,7 @@ async function appendRowsToSheet(entries) {
 // ============================================================
 bot.start((ctx) =>
   ctx.reply(
-    "🙏 Serdiya Address Bot v10.0 (Auto-Save)\n\n" +
+    "🙏 Serdiya Address Bot v10.1 (Auto-Save)\n\n" +
       "Bas address bhej do (TEXT ya PHOTO 📷) — main khud clean karke SEEDHA Sheet me daal dunga.\n\n" +
       "Jawab sirf tab aayega jab:\n" +
       "🚫 PPD parcel ho (save nahi hoga)\n" +
@@ -2044,8 +2044,8 @@ async function handleAddress(ctx, raw, photoFileId, isEdit) {
   // ---------- 🚫 PPD — Sheet me KABHI nahi ----------
   if (/\bp\.?\s?p\.?\s?d\.?\b/i.test(raw) || /pre\s*-?\s*paid/i.test(raw)) {
     return tgRetry(() =>
-      ctx.reply("🚫 *PPD (PREPAID) PARCEL*\n\nSheet me save NAHI kiya — ise alag handle karo 🙏", {
-        parse_mode: "Markdown",
+      ctx.reply("🚫 <b>PPD (PREPAID) PARCEL</b>\n\nSheet me save NAHI kiya — ise alag handle karo 🙏", {
+        parse_mode: "HTML",
         ...replyTo,
       })
     );
@@ -2120,7 +2120,7 @@ async function cleanOneAddress(raw) {
     if (la.applied.length) cleaned = la.text;
   }
 
-  // ---------- STEP 3b: Address ko 100 character me fit karo (v10.0) ----------
+  // ---------- STEP 3b: Address ko 100 character me fit karo (v10.1) ----------
   // Booking ke time lamba address KAT jata hai. Naam / phone / pincode / COD / weight
   // ko haath nahi lagta — sirf beech ka ASLI address chhota hota hai, aur wo bhi
   // TABHI jab 100 se bada ho. (validate() upar hi ho chuka hai — poore address par.)
@@ -2144,6 +2144,12 @@ async function cleanOneAddress(raw) {
 //  Beech-beech me "kitna hua" bata deta hai. Koi address chhuta
 //  nahi — jo save na ho paye uski alag list aati hai.
 // ============================================================
+// Telegram HTML ke liye — sirf 3 akshar escape karne hote hai.
+// (Markdown me address ka "[PPD]" ya "*" block TOD deta tha aur COPY button
+//  gayab ho jata tha — isliye ab har jagah HTML hi istemal hota hai.)
+const esc = (s) => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 const PPD_RE = /\bp\.?\s?p\.?\s?d\.?\b|pre\s*-?\s*paid/i;
 
 async function handleFile(ctx, doc) {
@@ -2170,15 +2176,15 @@ async function handleFile(ctx, doc) {
 
   let note = null;
   try {
-    note = await ctx.reply(`📄 *${naam}*\n\n${list.length} address mile — kaam shuru 🙏`, {
-      parse_mode: "Markdown",
+    note = await ctx.reply(`📄 <b>${esc(naam)}</b>\n\n${list.length} address mile — kaam shuru 🙏`, {
+      parse_mode: "HTML",
     });
   } catch { /* chalne do */ }
   const edit = async (txt) => {
     if (!note) return false;
     try {
       await ctx.telegram.editMessageText(note.chat.id, note.message_id, undefined, txt, {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return true;
     } catch { return false; } // same text ho to Telegram mana kar deta hai — koi baat nahi
@@ -2186,9 +2192,10 @@ async function handleFile(ctx, doc) {
   // Markdown kabhi-kabhi fail hota hai (address me * _ ` ho to) —
   // tab SAADA text me bhej do, par message KABHI khona nahi chahiye.
   const bolo = async (txt) => {
-    try { return await tgRetry(() => ctx.reply(txt, { parse_mode: "Markdown" })); }
-    catch { try { return await tgRetry(() => ctx.reply(txt.replace(/[*`_]/g, ""))); } catch (e) {
-      console.error("Reply fail:", e.message); } }
+    try { return await tgRetry(() => ctx.reply(txt, { parse_mode: "HTML" })); }
+    catch { // HTML bhi fail ho jaye to SAADA text — message kabhi khona nahi chahiye
+      try { return await tgRetry(() => ctx.reply(txt.replace(/<[^>]+>/g, ""))); }
+      catch (e) { console.error("Reply fail:", e.message); } }
   };
 
   const ppd = [], fail = [];
@@ -2219,12 +2226,12 @@ async function handleFile(ctx, doc) {
     // Google Sheets ki 60 write/minute limit — wahi 1.2s ka gap
     if (i < list.length - 1) await sleep(1200);
     if ((i + 1) % 25 === 0) {
-      await edit(`📄 *${naam}*\n\n⏳ ${i + 1}/${list.length} ho gaye…\n✅ Sheet: ${saved}   🚫 PPD: ${ppd.length}`);
+      await edit(`📄 <b>${esc(naam)}</b>\n\n⏳ ${i + 1}/${list.length} ho gaye…\n✅ Sheet: ${saved}   🚫 PPD: ${ppd.length}`);
     }
   }
 
   const summary =
-    `📄 *${naam}* — *HO GAYA* ✅\n\n` +
+    `📄 <b>${esc(naam)}</b> — <b>HO GAYA</b> ✅\n\n` +
     `कुल: ${list.length}\n` +
     `✅ Sheet me gaye: ${saved}${check ? `  (${check} पर CHECK लिखा है)` : ""}\n` +
     `🚫 PPD (Sheet में नहीं): ${ppd.length}` +
@@ -2234,10 +2241,10 @@ async function handleFile(ctx, doc) {
 
   // 🚫 PPD wale CHAT me — tukdo me (Telegram ki 4096 ki limit)
   if (ppd.length) {
-    let buf = `🚫 *PPD (PREPAID) — ये Sheet में नहीं गए*\n_इनको अलग से handle करो 🙏_\n\n`;
+    let buf = `🚫 <b>PPD (PREPAID) — ये Sheet में नहीं गए</b>\n<i>इनको अलग से handle करो 🙏</i>\n\n`;
     const flush = async () => { if (buf.trim()) await bolo(buf); buf = ""; };
     for (const p of ppd) {
-      const block = `*Row ${p.n}*\n\`\`\`\n${p.text}\n\`\`\`\n`;
+      const block = `<b>Row ${p.n}</b>\n<pre>${esc(p.text)}</pre>\n`;
       if (buf.length + block.length > 3500) await flush();
       buf += block;
     }
@@ -2245,8 +2252,8 @@ async function handleFile(ctx, doc) {
   }
 
   if (fail.length) {
-    const txt = fail.map((f) => `• Row ${f.n}: ${f.why}`).join("\n").substring(0, 3500);
-    await bolo(`❌ *ये save नहीं हो पाए — दोबारा भेज दो*\n\n${txt}`);
+    const txt = esc(fail.map((f) => `• Row ${f.n}: ${f.why}`).join("\n")).substring(0, 3500);
+    await bolo(`❌ <b>ये save नहीं हो पाए — दोबारा भेज दो</b>\n\n${txt}`);
   }
 }
 
@@ -2269,18 +2276,18 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
     console.error("Sheet save fail:", e.message);
     const quota = /quota|rate limit|429/i.test(String(e && e.message));
     const msg = quota
-      ? "⚠️ *Ye address Sheet me NAHI gaya* — Google ki limit lag gayi (ek minute me bahut saare address).\n\n🔁 Thodi der baad ise DOBARA bhej do."
-      : "❌ *Sheet me save nahi ho paya:* " + String(e.message).substring(0, 150) + "\n\n🔁 Ise dobara bhej do.";
-    return tgRetry(() => ctx.reply(msg, { parse_mode: "Markdown", ...replyTo }));
+      ? "⚠️ <b>Ye address Sheet me NAHI gaya</b> — Google ki limit lag gayi (ek minute me bahut saare address).\n\n🔁 Thodi der baad ise DOBARA bhej do."
+      : "❌ <b>Sheet me save nahi ho paya:</b> " + esc(String(e.message).substring(0, 150)) + "\n\n🔁 Ise dobara bhej do.";
+    return tgRetry(() => ctx.reply(msg, { parse_mode: "HTML", ...replyTo }));
   }
 
   // ---------- STEP 6: Jawab SIRF error pe ----------
   if (hardErrors.length) {
-    let msg = "⚠️ *SHEET ME GAYA — LEKIN CHECK KARO:*\n\n";
-    msg += hardErrors.map((e) => "• " + e).join("\n");
-    msg += "\n\n```\n" + cleaned + "\n```";
+    let msg = "⚠️ <b>SHEET ME GAYA — LEKIN CHECK KARO:</b>\n\n";
+    msg += esc(hardErrors.map((e) => "• " + e).join("\n"));
+    msg += "\n\n<pre>" + esc(cleaned) + "</pre>";
     msg += "\n🔁 Sudharna ho to apna message EDIT kar do — naya version Sheet me chala jayega.";
-    return tgRetry(() => ctx.reply(msg, { parse_mode: "Markdown", ...replyTo }));
+    return tgRetry(() => ctx.reply(msg, { parse_mode: "HTML", ...replyTo }));
   }
 
   // Sab theek → BILKUL CHUP (koi reply nahi)
@@ -2288,7 +2295,7 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
 }
 
 const app = express();
-app.get("/", (req, res) => res.send("Serdiya Address Bot v10.0 chal raha hai ✅"));
+app.get("/", (req, res) => res.send("Serdiya Address Bot v10.1 chal raha hai ✅"));
 app.listen(process.env.PORT || 3000, () => console.log("Health server up"));
 
 // Crash protection — koi bhi unhandled error process ko band NAHI karega
@@ -2297,7 +2304,7 @@ process.on("uncaughtException", (e) => console.error("Uncaught exception:", e?.m
 
 initLearning(); // Launch se PEHLE — 409 deploy-overlap aaye to bhi learning zaroor chale
 bot.launch()
-  .then(() => console.log("🤖 Serdiya Address Bot v10.0 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
+  .then(() => console.log("🤖 Serdiya Address Bot v10.1 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
   .catch((e) => console.log("⚠️ Launch me dikkat (deploy overlap — apne aap theek ho jata hai):", e.message));
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));

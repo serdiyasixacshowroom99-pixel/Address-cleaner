@@ -1,7 +1,7 @@
 {
   "name": "serdiya-address-bot",
-  "version": "10.0.0",
-  "description": "Serdiya Address Bot v10.0 MASTER - Excel/CSV file support: PPD rows reported in chat, the rest saved to the Sheet",
+  "version": "10.1.0",
+  "description": "Serdiya Address Bot v10.1 MASTER - Telegram messages use HTML, so every address keeps its COPY button (Markdown broke on [PPD], & and *)",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js"
