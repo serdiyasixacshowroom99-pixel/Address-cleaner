@@ -1,7 +1,7 @@
 {
   "name": "serdiya-address-bot",
-  "version": "10.1.0",
-  "description": "Serdiya Address Bot v10.1 MASTER - Telegram messages use HTML, so every address keeps its COPY button (Markdown broke on [PPD], & and *)",
+  "version": "10.3.0",
+  "description": "Serdiya Address Bot v10.3 MASTER - free-gift/offer lines removed (they were eating the 100-char budget and pushing out the state)",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js"

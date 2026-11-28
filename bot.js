@@ -1,5 +1,5 @@
 // ============================================================
-//  SERDIYA ADDRESS BOT v10.1 — MASTER (AUTO-SAVE)
+//  SERDIYA ADDRESS BOT v10.3 — MASTER (AUTO-SAVE)
 //  Flow: Address → Regex clean → (AI sirf mushkil pe) → Validate
 //        → India Post pincode check → SEEDHA Google Sheet
 //  Telegram jawab SIRF: PPD ya phone/pincode/COD missing
@@ -504,6 +504,11 @@ const PRODUCT_WORDS_SRC =
 
 // Devanagari me likhe product (कड़ा, चेन, अंगूठी...) — inhe bhi hatao
 const PRODUCT_DEV_RE = /^(?:\d+\s*)?(?:कड़ा|कडा|कड़े|चेन|चैन|चेइन|अंगूठी|अंगुठी|अँगूठी|बाली|बालि|लॉकेट|लोकेट|माला|हार|पायल|पाजेब|झुमका|झुमकी|झुमर|कंगन|चूड़ी|चुड़ी|ब्रेसलेट|ब्रासलेट|मंगलसूत्र|मंगलसुत्र|रखडी|राखड़ी|राखी|गलचेन|गलाचेन|गोखरू|गोखरु|नथनी|नथ|टागडी|तगड़ी|कमरबंद|बाजूबंद|मांगटीका|कोंबो|कोम्बो|सेट|फुल|फूल|जोड़ी|जोडी|मुरका|कंठी|पेंडल|पेंडेंट)(?:\s|$|[+,\d])/;
+
+// 🛡️ HINDI ke ADDRESS-shabd. "चूड़ी बाजार" = BANGLE BAZAAR — jagah ka naam hai,
+//    gehna nahi. Latin wale niyam me ye guard pehle se tha, Devanagari me NAHI tha —
+//    isi se "चूड़ी बाजार वार्ड नंबर 6, बड़ोद" poora pata ud gaya tha.
+const ADDRESS_HINT_DEV_RE = /(बाजार|बजार|मार्केट|मंडी|रोड|सड़क|मार्ग|गली|नगर|नगरी|कॉलोनी|कालोनी|मोहल्ला|मुहल्ला|वार्ड|चौक|चौराहा|तिराहा|सेक्टर|ब्लॉक|लाइन|पुरा|पुर|गांव|गाँव|ग्राम|बस्ती|ढाणी|तहसील|तहसिल|जिला|जिल्ला|पोस्ट|डाकघर|डाक|मकान|मक़ान|प्लॉट|प्लाट|फ्लैट|दुकान|शॉप|भवन|निवास|सदन|हाउस|अपार्टमेंट|सोसायटी|सोसाइटी|टावर|विहार|एन्क्लेव|पार्क|बाग|बगीचा|वाटिका|आश्रम|धर्मशाला|छात्रावास|मंदिर|मस्जिद|गुरुद्वारा|चर्च|स्कूल|विद्यालय|कॉलेज|महाविद्यालय|अस्पताल|हॉस्पिटल|दवाखाना|बैंक|डेयरी|होटल|ढाबा|पेट्रोल|पंप|थाना|कचहरी|तालाब|नदी|पुल|स्टैंड|अड्डा|बस|स्टेशन|रेलवे|हाईवे|बाईपास|पास|निकट|नजदीक|सामने|पीछे|के\s*पास|राजमार्ग|फाटक|नाका|कुआं|कुआँ)/;
 
 // Asli address ke sanket — inme se koi shabd ho to line KABHI product nahi mani jayegi
 const ADDRESS_HINT_RE = /\b(road|rd|marg|nagar|nagri|colony|street|gali|chowk|chauraha|circle|bazar|bazaar|market|mandi|mohalla|pura|puram|wadi|vihar|park|complex|society|apartment|tower|plaza|building|niwas|nivas|bhawan|bhavan|sadan|villa|house|makan|plot|flat|room|shop|ward|sector|block|phase|line|near|opp|opposite|behind|samne|pass|paas|village|vill|gaon|gram|post|po|dist|district|jila|tehsil|tahsil|teh|taluka|taluk|city|state|station|stand|bus|depot|school|college|vidyalay\w*|shala|hospital|clinic|medical|temple|mandir|masjid|church|gurudwara|bank|atm|petrol|pump|hotel|dhaba|restaurant|garden|chakki|store|stor|agency|office|factory|godown|godam|farm|dairy|tanki|talab|nadi|pul|bridge|highway|nh|sh|bypass|main|new|old|purana|naya|auto|mobile|motor|cycle|tyre|hardware|electric|electronics|furniture|marble|granite|cement|steel|iron|glass|paint|tiles|sanitary|kirana|karyana|general|provision|super|mart|super\s*market|sweet|mishthan|bhandar|namkeen|bakery|cafe|tea|chai|juice|dairy|milk|gas|cylinder|salon|parlour|parlor|beauty|cloth|garment|readymade|fashion|footwear|shoe|jewell?ers?|jewell?ery|jwell?ers?|jwell?ery|jwelary|sarafa|saraf|zaveri|imitation|opticals?|computer|mobil|photo|studio|press|xerox|stationery|book|toy|gift|sports|hard\s*ware|traders?|trading|enterprises?|industries|udyog|company|pvt|ltd|centre|center|point|palace|residency|heights|enclave|estate|corner|junction|crossing|naka|phatak|tiraha|mata|devi|maharaj|baba|swami|guru|shri|shree|sri|sant|dev)\b/i;
@@ -1110,7 +1115,10 @@ function regexParse(rawText) {
       if (out.length > 0 && PRODUCT_LINE_RE.test(l) && !ADDRESS_HINT_RE.test(l) &&
           (isStrongProduct(w1) || !looksLikePlace(l))) continue;
     }
-    if (out.length > 0 && PRODUCT_DEV_RE.test(l)) continue; // कड़ा / चेन / अंगूठी jaisi Devanagari product line
+    // कड़ा / चेन / अंगूठी jaisi Devanagari product line — lekin line me koi
+    // ADDRESS-shabd ho ("चूड़ी बाजार", "माला रोड", "सेट नगर") to wo PATA hai, mat hatao.
+    if (out.length > 0 && PRODUCT_DEV_RE.test(l) &&
+        !ADDRESS_HINT_DEV_RE.test(l) && !ADDRESS_HINT_RE.test(l)) continue;
     // "Sohankanthi+Tevti+Galachen" jaisi + wali combo line — koi bhi hissa product ho to poori line product hai
     if (out.length > 0 && /\+/.test(l) && l.split("+").length >= 2 &&
         l.split("+").some((part) => PRODUCT_TOKEN_RE.test(part.trim()) || PRODUCT_LINE_RE.test(part.trim()))) continue;
@@ -1187,6 +1195,14 @@ function regexParse(rawText) {
     }
     // Size / quantity lines: "Size 24", "24 size", "22 no", "Ring size 26", "Size 24 26", "Size......"
     if (out.length > 0 && /^(?:size|saze)\s*[:.\-]*\s*[\d,.\s]*$/i.test(l)) continue;
+    // "Free Gift – Gold Plated Heart Pendant with Stones" — ye TOHFA/offer ki
+    // line hai, PATA nahi. Dhyan rahe: akela "Gift" DUKAAN ke naam me bhi aata
+    // hai ("Gupta Gift House"), isliye sirf SAAF offer-shabd se shuru hone par
+    // hi hatate hai — warna asli dukaan ka naam kat jata.
+    if (out.length > 0 &&
+        /^(?:free\s*gift\b|free\s*item\b|complimentary\b|gift\s*item\b|muft\b|mufat\b|gift\s*[-–—:])/i.test(l))
+      continue;
+
     // "Size (dono hath ka pic bheja hai)" / "Ring size - baad me bataunga" —
     // size ke saath reseller ka NOTE. Line "size" se shuru ho, usme koi
     // address-shabd / pincode / phone na ho → poori line HATAO.
@@ -1467,7 +1483,7 @@ const PIN_STATE = {
 };
 
 // ============================================================
-//  ADDRESS FITTER (v10.1) — booking ke time lamba address KAT jata hai,
+//  ADDRESS FITTER (v10.3) — booking ke time lamba address KAT jata hai,
 //  isliye ASLI address (naam / phone / pincode / COD / weight ko CHHOD kar)
 //  ko 100 character ke andar laate hai.
 //
@@ -1928,7 +1944,7 @@ async function appendRowsToSheet(entries) {
 // ============================================================
 bot.start((ctx) =>
   ctx.reply(
-    "🙏 Serdiya Address Bot v10.1 (Auto-Save)\n\n" +
+    "🙏 Serdiya Address Bot v10.3 (Auto-Save)\n\n" +
       "Bas address bhej do (TEXT ya PHOTO 📷) — main khud clean karke SEEDHA Sheet me daal dunga.\n\n" +
       "Jawab sirf tab aayega jab:\n" +
       "🚫 PPD parcel ho (save nahi hoga)\n" +
@@ -2120,7 +2136,7 @@ async function cleanOneAddress(raw) {
     if (la.applied.length) cleaned = la.text;
   }
 
-  // ---------- STEP 3b: Address ko 100 character me fit karo (v10.1) ----------
+  // ---------- STEP 3b: Address ko 100 character me fit karo (v10.3) ----------
   // Booking ke time lamba address KAT jata hai. Naam / phone / pincode / COD / weight
   // ko haath nahi lagta — sirf beech ka ASLI address chhota hota hai, aur wo bhi
   // TABHI jab 100 se bada ho. (validate() upar hi ho chuka hai — poore address par.)
@@ -2295,7 +2311,7 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
 }
 
 const app = express();
-app.get("/", (req, res) => res.send("Serdiya Address Bot v10.1 chal raha hai ✅"));
+app.get("/", (req, res) => res.send("Serdiya Address Bot v10.3 chal raha hai ✅"));
 app.listen(process.env.PORT || 3000, () => console.log("Health server up"));
 
 // Crash protection — koi bhi unhandled error process ko band NAHI karega
@@ -2304,7 +2320,7 @@ process.on("uncaughtException", (e) => console.error("Uncaught exception:", e?.m
 
 initLearning(); // Launch se PEHLE — 409 deploy-overlap aaye to bhi learning zaroor chale
 bot.launch()
-  .then(() => console.log("🤖 Serdiya Address Bot v10.1 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
+  .then(() => console.log("🤖 Serdiya Address Bot v10.3 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
   .catch((e) => console.log("⚠️ Launch me dikkat (deploy overlap — apne aap theek ho jata hai):", e.message));
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));
