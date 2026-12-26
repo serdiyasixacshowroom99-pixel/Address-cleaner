@@ -1,5 +1,5 @@
 // ============================================================
-//  SERDIYA ADDRESS BOT v10.3 — MASTER (AUTO-SAVE)
+//  SERDIYA ADDRESS BOT v10.5 — MASTER (AUTO-SAVE)
 //  Flow: Address → Regex clean → (AI sirf mushkil pe) → Validate
 //        → India Post pincode check → SEEDHA Google Sheet
 //  Telegram jawab SIRF: PPD ya phone/pincode/COD missing
@@ -480,7 +480,7 @@ const PRODUCT_WORDS_SRC =
   // Galachen
   "galachen|galchen|" +
   // Bracelet / kada / gokhru
-  "bracelet|braclet|braslet|breslet|kada|kade|kadda|gokhru|gokharu|gokaru|gokuru|gogru|gogro|chokhar|" +
+  "bracelet|braclet|braslet|breslet|barstlet|kada|kade|kadda|gokhru|gokharu|gokaru|gokuru|gogru|gogro|chokhar|" +
   // Locket / pendant
   "locket|lockit|laket|loket|locate|choket|pendant|pendal|pendel|pendle|pedals|panel|" +
   // Chudiya / bangles
@@ -500,7 +500,7 @@ const PRODUCT_WORDS_SRC =
   // Aur products jo baad me mile
   "necklace|neckless|neklace|nekless|necklase|choker|chokar|chokker|" +
   "nosepin|nathiya|anklet|payjeb|armlet|brooch|broch|hathphool|hathphul|" +
-  "jewellery|jewelry|jwellery|ornament|item|items|maal|mal";
+  "jewellery|jewelry|jwellery|ornament|item|items|maal|mal|watch";
 
 // Devanagari me likhe product (कड़ा, चेन, अंगूठी...) — inhe bhi hatao
 const PRODUCT_DEV_RE = /^(?:\d+\s*)?(?:कड़ा|कडा|कड़े|चेन|चैन|चेइन|अंगूठी|अंगुठी|अँगूठी|बाली|बालि|लॉकेट|लोकेट|माला|हार|पायल|पाजेब|झुमका|झुमकी|झुमर|कंगन|चूड़ी|चुड़ी|ब्रेसलेट|ब्रासलेट|मंगलसूत्र|मंगलसुत्र|रखडी|राखड़ी|राखी|गलचेन|गलाचेन|गोखरू|गोखरु|नथनी|नथ|टागडी|तगड़ी|कमरबंद|बाजूबंद|मांगटीका|कोंबो|कोम्बो|सेट|फुल|फूल|जोड़ी|जोडी|मुरका|कंठी|पेंडल|पेंडेंट)(?:\s|$|[+,\d])/;
@@ -578,6 +578,13 @@ const DEV_MAP = {
 
 function devToHinglish(text) {
   if (!/[\u0900-\u097F]/.test(text)) return text;
+  // v10.4: kuch aam shabd seedhe angrezi me ("Pas Men" / "Vard" / "Sektar" nahi)
+  text = text
+    .replace(/पास\s*में\s*:?/g, "Near")
+    .replace(/वार्ड/g, "Ward")
+    .replace(/सेक्टर/g, "Sector")
+    .replace(/सोसा[यइ]टी/g, "Society");
+  if (!/[\u0900-\u097F]/.test(text)) return text;
   const CONS = "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवळशषसहक़ख़ग़ज़ड़ढ़फ़य़";
   const MATRA = "ािीुूृेैोौॉॅ";
   const VOWEL = "अआइईउऊऋएऐओऔऑॲऍऎऒॠऌॡ";
@@ -638,7 +645,7 @@ function titleCaseHinglish(text) {
   return text
     .split("\n")
     .map((l) =>
-      l.replace(/\b([a-z])([a-z']*)/g, (m, a, b) => a.toUpperCase() + b)
+      l.replace(/(?<![\p{L}\p{N}_'’])([a-z])([a-z'’]*)/gu, (m, a, b) => a.toUpperCase() + b) // v10.4: Baker's (Baker'S nahi)
     )
     .join("\n");
 }
@@ -659,7 +666,9 @@ function normalizeRaw(raw) {
   // ₹ symbol, colon, extra "=" hatao
   // (?![A-Za-z]) zaruri hai — warna "Pin code" ka "cod" bhi COD ban jata tha.
   // Lekin digit chalega, taaki "COD1500" bhi pakda jaye.
-  t = t.replace(/(?<![A-Za-z])(cod|c\.o\.d\.?|payment|pement|pyment)(?![A-Za-z])\s*[.:=-]*\s*₹?\s*/gi, "COD ");
+  // v10.4: "pin cod 845456" PINCODE hai, COD nahi — "pin" ke turant baad wala "cod" chhodo.
+  //        "CDO:3000-200=2800" (typo) bhi COD hai.
+  t = t.replace(/(?<![A-Za-z])(?<!\bpin\s{0,3})(cod|cdo|c\.o\.d\.?|payment|pement|pyment)(?![A-Za-z])\s*[.:=-]*\s*₹?\s*/gi, "COD ");
   // Bina label ke sirf paisa: "₹1000=100=900" / "Rs. 1500" / "INR 1500" → COD maan lo
   // (₹/Rs ke turant baad digit ho tabhi — "Rsingh" jaisa naam safe)
   t = t.replace(/^[ \t]*(?:₹|rs\.?|inr)[ \t]*(?=[\d,])/gim, "COD ");
@@ -679,7 +688,7 @@ function normalizeRaw(raw) {
   return t;
 }
 
-const COD_WORDS = "cod|c\\.?o\\.?d\\.?|payment|pement|pyment|paymet|paymnt|pymt|pymet|peyment|pay|cash|amount|total|rate";
+const COD_WORDS = "cod|cdo|c\\.?o\\.?d\\.?|payment|pement|pyment|paymet|paymnt|pymt|pymet|peyment|pay|cash|amount|total|rate";
 
 
 // ============================================================
@@ -1102,8 +1111,18 @@ function regexParse(rawText) {
   for (let l of lines) {
     // --- JUNK LINES HATAO ---
     if (/🔔|order book|@serdiya/i.test(l)) continue;                        // boilerplate
-    if (/^(from|form|forum|frm|fram|frome|froam|farom)\b\s*[.:\-]?\s*\S/i.test(l)) continue; // From X / Form.Dharmi / Forum khetaram / FROM - X
+    if (/^(from|form|forum|frm|fram|frome|froam|farom|frim)\b\s*[.:\-]?\s*(?:\S|$)/i.test(l)) continue; // From X / Form.Dharmi / Forum khetaram / FROM - X / akela "From" / "Frim:X" (v10.4)
     if (/^[👤📦🚚💰]|शिपिंग|\bORD\s*#|\(ID:\s*\d+\)/iu.test(l)) continue;     // Margin bot footer
+    // v10.4: Margin bot ki product line "1pis Chain" / "2pis Ring — साइज 26" / "1pis ब्रेसलेट" / "1pis ओम (FREE)".
+    //        Ginti + pis/pcs se shuru line PATA nahi hoti. Address-shabd / pincode / phone ho to mat hatao.
+    if (out.length > 0 && /^\d{1,3}\s*(?:pis|pcs|pc|piece|pieces|pic|pics)(?![a-z])/i.test(l) &&
+        !ADDRESS_HINT_RE.test(l) && !/\d{6}/.test(l) && !/[6-9]\d{9}/.test(l)) continue;
+    // v10.4: "... (FREE)" wali tohfa line (chhoti, bina address-shabd ke)
+    if (out.length > 0 && /\(\s*free\s*\)\s*$/i.test(l) && l.split(/\s+/).length <= 6 &&
+        !ADDRESS_HINT_RE.test(l) && !/\d{6}/.test(l)) continue;
+    // v10.4: sirf salaam-dua line ("hello bhaiya", "hi sir") — pata nahi
+    if (out.length > 0 && !/\d/.test(l) &&
+        /^(?:hello|helo|hii*|hey|namaste|namaskar)(?:\s+(?:bhai|bhaiya|bhaiyya|sir|ji|dost))*\s*[!.]*$/i.test(l)) continue;
     // Product lines — lekin PEHLI line (customer ka naam: "Bali Ram", "Rakhi Devi") kabhi nahi hategi
     // Line PAKKE product shabd se shuru ho tabhi hatao. KAMZOR shabd se shuru hone wali
     // line ("Kanti Kheri", "Mangal Kheri", "Payal Vihar") ASLI JAGAH ka naam hai —
@@ -1241,7 +1260,8 @@ function regexParse(rawText) {
     // --- Jaane-pehchane SENDER (Udaram Siyag, Ramaram...) bina "From" ke bhi hatao ---
     if (out.length > 0 && isKnownSender(l)) continue;
     // --- Akela chhota number (20, 22 = size/qty) — pincode/phone nahi, to hatao ---
-    if (out.length > 0 && /^\d{1,3}$/.test(l)) continue;
+    // v10.4: phone ke THEEK BAAD wala chhota number makan/plot number hai ("125", "75") — rakho
+    if (out.length > 0 && /^\d{1,3}$/.test(l) && !/^[6-9]\d{9}$/.test(out[out.length - 1])) continue;
 
     // --- Sender ka naam bina "From" ke likha ho to hatao (pehli line = customer, use kabhi mat hatao) ---
     if (out.length > 0 && !/\d/.test(l)) {
@@ -1290,7 +1310,7 @@ function regexParse(rawText) {
       // Mixed line (jaise "9950535752 Omprakash ...") — phone alag line pe, baaki text apni jagah
       const rest = l.replace(PHONE_RE, "").replace(/\s{2,}/g, " ").replace(/^[\s,\-–—]+|[\s,\-–—]+$/g, "");
       out.push(...nums);
-      if (rest) out.push(rest);
+      if (rest && /[\p{L}\p{N}]/u.test(rest)) out.push(rest); // v10.4: akela "." line mat banao
       continue;
     }
 
@@ -1304,7 +1324,7 @@ function regexParse(rawText) {
     // Line ki shuruat ke labels: Address/Add/Contact/Alternative/Mo./Ph./Mobile/Phone...
     l = l.replace(/^(add|contact|alternative|mo\.?|ph\.?|mobile|phone|मोबाइल|मो|नंबर)\s*[.:\-–—,]\s*/i, "");
     // Akela khada label word kahi bhi ho to hatao: pin/code/phone/mobile (Pinki jaise naam safe)
-    l = l.replace(/\b(pin\s*code|pincode|pin|code|phone)\b|\bmobile\s*(?=[:.\-]|\s*\d)/gi, " ");
+    l = l.replace(/\b(pin\s*cod[e]?|pincode|pin|code|phone)\b|\bmobile\s*(?=[:.\-]|\s*\d)/gi, " ");
     l = l.replace(/(?<![\p{L}])(पिन|पीन|मोबाइल|मोब|नंबर)(?![\p{L}])/gu, " ");
     // number/num → No., aur khali "No." (bina digit) hatao
     l = l.replace(/\b(number|num)\b/gi, "No.");
@@ -1346,7 +1366,14 @@ function regexParse(rawText) {
         const labelM = l.match(/^([^:]{1,18}:\s*)/); // "Village: " jaisa label alag rakho
         const prefix = labelM ? labelM[1] : "";
         const body = l.slice(prefix.length);
-        const parts = body.split(/\s*[,\/]\s*/).filter((x) => x.trim());
+        // v10.4: har hissa apne ASLI separator ("," ya "/") ke saath yaad rakho
+        const pieces = body.split(/(\s*[,\/]\s*)/);
+        const parts = [], seps = [];
+        for (let pi2 = 0; pi2 < pieces.length; pi2 += 2) {
+          if (!pieces[pi2] || !pieces[pi2].trim()) continue;
+          parts.push(pieces[pi2]);
+          seps.push(pi2 > 0 && /\//.test(pieces[pi2 - 1]) ? "/" : ", ");
+        }
         // Devanagari hissa pehle Hinglish banao — warna "इंदौर, इंदौर, इंदौर" ki key
         // KHALI ban jati thi aur ek bhi duplicate nahi hatta tha.
         const normP = (x) => devToHinglish(x.trim()).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -1360,7 +1387,8 @@ function regexParse(rawText) {
         };
         const seenP = new Set();
         const seenTok = new Set(); // ab tak aaye saare shabd
-        const uniq = parts.filter((x, pi) => {
+        const keepIdx = new Set(); // v10.4: kaunsa hissa (index) bacha
+        const keepPart = (x, pi) => {
           const k = normP(x);
           if (!k) return true;
           // Pichla hissa sirf label ho ("...मु, पो, गुलगांव") → ye naam LABELLED hai, mat hatao
@@ -1388,8 +1416,13 @@ function regexParse(rawText) {
           seenP.add(flat);
           tk.forEach((t) => seenTok.add(t));
           return true;
-        });
-        if (uniq.length !== parts.length) l = (prefix + uniq.join(", ")).trim();
+        };
+        const uniq = parts.filter((x, pi) => { const r = keepPart(x, pi); if (r) keepIdx.add(pi); return r; });
+        if (uniq.length !== parts.length) {
+          let joined = "";
+          parts.forEach((x, pi) => { if (keepIdx.has(pi)) joined += (joined ? seps[pi] : "") + x; });
+          l = (prefix + joined).trim();
+        }
       }
 
       // 3) Duplicate line (bilkul same, case-insensitive)
@@ -1414,6 +1447,7 @@ function regexParse(rawText) {
         let cleaned = l
           .replace(new RegExp("(?<!\\d)" + m[1] + "(?!\\d)"), "")
           .replace(/\s*[-–—]\s*([,.]|$)/g, "$1")
+          .replace(/,\s*[-–—]\s+/g, ", ") // v10.4: "Koderma, - Jharkhand" → "Koderma, Jharkhand"
           .replace(/[,:\s\-–—]+$/g, "")
           .replace(/\s{2,}/g, " ")
           .trim();
@@ -1536,7 +1570,7 @@ function fitAddress(text, limit = ADDR_LIMIT) {
   const LBL = [
     [/\bv\.?\s*p\.?\s*o\.?\s*[:\-–—]?\s*/gi, "VPO "],
     [/\b(?:post\s*off?ice|post|p\.?\s*o\.?)\s*[:\-–—]\s*/gi, "PO "],
-    [/\b(?:village|vill|gram|gaon)\s*\/?\s*[:\-–—]\s*/gi, "Vill "],
+    [/\b(?:village|vill|gram|gaon)\s*(?:\/\s*(?:city|town)\s*)?\/?\s*[:\-–—]\s*/gi, "Vill "], // v10.4: "Village/City:" bhi
     [/\b(?:tehsil|tahsil|taluka|taluk|teh)\s*(?:\/\s*mandal)?\s*[:\-–—]\s*/gi, "Teh "],
     [/\b(?:district|distt?)\s*[:\-–—]\s*/gi, "Dist "],
     [/\b(?:state|city|town|landmark|land\s*mark|area|locality|colony\s*\/\s*area)\s*(?:\/\s*\w+)?\s*[:\-–—.]\s*/gi, ""],
@@ -1839,8 +1873,8 @@ function validate(rawText, cleanedText) {
       ? parseInt(outMath[3].replace(/,/g, ""))
       : parseInt(codLine.match(/\d[\d,]*/)[0].replace(/,/g, ""));
   }
-  const rawCod = rawText.match(new RegExp(`(?<![A-Za-z])(?:${COD_WORDS})(?![A-Za-z])[^\\d]*([\\d,]+)\\s*-\\s*([\\d,]+)\\s*[=\\-]\\s*([\\d,]+)`, "i"));
-  const rawCodSimple = rawText.match(new RegExp(`(?<![A-Za-z])(?:${COD_WORDS})(?![A-Za-z])[^\\d]*([\\d,]+)(?!\\s*g(?:m|ms|ram|rams)?\\b)`, "i"));
+  const rawCod = rawText.match(new RegExp(`(?<![A-Za-z])(?<!\\bpin\\s{0,3})(?:${COD_WORDS})(?![A-Za-z])[^\\d]*([\\d,]+)\\s*-\\s*([\\d,]+)\\s*[=\\-]\\s*([\\d,]+)`, "i"));
+  const rawCodSimple = rawText.match(new RegExp(`(?<![A-Za-z])(?<!\\bpin\\s{0,3})(?:${COD_WORDS})(?![A-Za-z])[^\\d]*([\\d,]+)(?!\\s*g(?:m|ms|ram|rams)?\\b)`, "i"));
   // 🚨 COD amount raw me hi nahi mila → TURANT ERROR
   if (!rawCod && !rawCodSimple) {
     errors.push("💰 Raw address me COD amount NAHI mila — turant check karo!");
@@ -1860,7 +1894,7 @@ function validate(rawText, cleanedText) {
 
   // --- CHECK 5: Weight ---
   const wtOut = cleanedText.match(/(\d+)\s*g\s*$/im);
-  const wtRaw = rawText.match(/(\d+)\s*g(m|ms|ram)?\b/i);
+  const wtRaw = rawText.match(/(\d+)[ \t]*g(m|ms|ram)?\b/i); // v10.4: sirf usi line me (agli line ka "Gram" weight nahi)
   if (wtOut && wtRaw && wtOut[1] !== wtRaw[1]) {
     errors.push(`⚖️ Weight ${wtOut[1]}g likha hai, raw me ${wtRaw[1]}g hai`);
   }
@@ -1944,12 +1978,13 @@ async function appendRowsToSheet(entries) {
 // ============================================================
 bot.start((ctx) =>
   ctx.reply(
-    "🙏 Serdiya Address Bot v10.3 (Auto-Save)\n\n" +
+    "🙏 Serdiya Address Bot v10.5 (Auto-Save)\n\n" +
       "Bas address bhej do (TEXT ya PHOTO 📷) — main khud clean karke SEEDHA Sheet me daal dunga.\n\n" +
       "Jawab sirf tab aayega jab:\n" +
       "🚫 PPD parcel ho (save nahi hoga)\n" +
       "⚠️ Phone / Pincode / COD missing ho (Sheet me CHECK likha jayega)\n\n" +
-      "🔁 Apna bheja message EDIT karo — sudhra version dobara Sheet me chala jayega."
+      "🔁 Apna bheja message EDIT karo — sudhra version dobara Sheet me chala jayega.\n\n" +
+      "🧹 /clearsheet — poori Sheet ka data hatao (pakka karne ke baad hi)."
   )
 );
 
@@ -1984,8 +2019,147 @@ bot.command("id", (ctx) =>
   )
 );
 
+// ============================================================
+//  🧹 /clearsheet (v10.5) — POORI Sheet ka data hatao (header row 1 BACHI rahegi)
+//  Galti se na ho, isliye 3 kadam:
+//    1. /clearsheet (ya "शीट साफ करो") → bot gin kar batata hai "Sheet me N pate hai"
+//    2. Aap N likh kar bhejte ho → [✅ OK] [❌ रद्द] button aate hai
+//    3. OK dabane par hi data hatta hai
+//  • Galat number → kuch nahi hatega, kaam radd
+//  • 60 second me poora na hua → apne aap radd
+//  • Sirf ADMIN, sirf bot ki PRIVATE chat me. ADMIN_IDS khali ho to ye command BAND hai.
+//  • Pakka karne ke liye likha number ADDRESS nahi samjha jata, Sheet me nahi jata.
+//  • OK dabate hi dobara ginti — beech me badli ho to kuch nahi hatega.
+//  • Koi backup tab NAHI banta (aapne kaha tha).
+// ============================================================
+const CLEAR_TIMEOUT_MS = 60000;
+const clearPending = new Map(); // userId → { step, n, chatId, token, expiresAt, timer }
+
+function sheetsApi() {
+  const auth = new google.auth.JWT(
+    GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    null,
+    GOOGLE_PRIVATE_KEY,
+    ["https://www.googleapis.com/auth/spreadsheets"]
+  );
+  return google.sheets({ version: "v4", auth });
+}
+const tabRange = (r) => `'${String(SHEET_TAB).replace(/'/g, "''")}'!${r}`;
+
+// Header (row 1) ke neeche jitni lines me kuch bhi likha hai — utne "pate"
+async function countSheetRows() {
+  const r = await sheetsApi().spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: tabRange("A2:ZZ") });
+  const rows = (r && r.data && r.data.values) || [];
+  return rows.filter((row) => (row || []).some((c) => String(c == null ? "" : c).trim() !== "")).length;
+}
+
+function endClear(userId) {
+  const p = clearPending.get(userId);
+  if (p && p.timer) clearTimeout(p.timer);
+  clearPending.delete(userId);
+}
+
+async function startClear(ctx) {
+  if (!isAdmin(ctx)) return skipNonAdmin(ctx);
+  if (ADMIN_IDS.length === 0) {
+    return tgRetry(() => ctx.reply("🔒 Ye command band hai — pehle Render me ADMIN_IDS set karo (apna ID /id se milega)."));
+  }
+  if (!ctx.chat || ctx.chat.type !== "private") {
+    return tgRetry(() => ctx.reply("🔒 /clearsheet sirf bot ki PRIVATE chat me chalega, group me nahi."));
+  }
+  const userId = ctx.from.id;
+  endClear(userId); // purana adhoora kaam ho to khatam
+  let n;
+  try {
+    n = await countSheetRows();
+  } catch (e) {
+    return tgRetry(() => ctx.reply("⚠️ Sheet padh nahi paya — kuch nahi hata. (" + String(e && e.message).slice(0, 120) + ")"));
+  }
+  if (n === 0) return tgRetry(() => ctx.reply("✅ Sheet pehle se khali hai — hatane ko kuch nahi."));
+  const token = Math.random().toString(36).slice(2, 10);
+  const timer = setTimeout(() => {
+    const p = clearPending.get(userId);
+    if (!p || p.token !== token) return;
+    clearPending.delete(userId);
+    tgRetry(() => ctx.telegram.sendMessage(p.chatId, "⌛ 60 second poore — kaam radd, kuch nahi hata.")).catch(() => {});
+  }, CLEAR_TIMEOUT_MS);
+  clearPending.set(userId, { step: "count", n, chatId: ctx.chat.id, token, expiresAt: Date.now() + CLEAR_TIMEOUT_MS, timer });
+  return tgRetry(() => ctx.reply(
+    `🧹 शीट में ${n} पते हैं।\nपक्का करने के लिए नीचे ${n} लिखें और OK दबाएँ।\n\n(60 सेकंड में — गलत नंबर लिखा तो कुछ नहीं हटेगा)`
+  ));
+}
+
+// Text aaya — kya ye /clearsheet ka "N" jawab hai? Haan to yahi sambhalo (address NAHI).
+// true lautaya = message kha liya, address wala kaam mat chalao.
+function handleClearReply(ctx) {
+  const userId = ctx.from && ctx.from.id;
+  const p = clearPending.get(userId);
+  if (!p || p.step !== "count" || !ctx.chat || ctx.chat.id !== p.chatId) return false;
+  const text = String(ctx.message.text || "").trim();
+  if (text.startsWith("/")) return false; // dusri command — use mat khao
+  if (Date.now() > p.expiresAt) {
+    endClear(userId);
+    tgRetry(() => ctx.reply("⌛ Samay khatam — kaam radd, kuch nahi hata.")).catch(() => {});
+    return true;
+  }
+  if (text !== String(p.n)) {
+    endClear(userId);
+    tgRetry(() => ctx.reply(`❌ Number mel nahi khaya (${p.n} likhna tha) — kuch nahi hata, kaam radd.`)).catch(() => {});
+    return true;
+  }
+  p.step = "confirm";
+  tgRetry(() => ctx.reply(`⚠️ ${p.n} पते हटेंगे। पक्का?`, {
+    reply_markup: { inline_keyboard: [[
+      { text: "✅ OK", callback_data: `clr_ok:${p.token}` },
+      { text: "❌ रद्द", callback_data: `clr_no:${p.token}` },
+    ]] },
+  })).catch(() => {});
+  return true;
+}
+
+async function onClearButton(ctx) {
+  const [, kya, token] = ctx.match;
+  try { await ctx.answerCbQuery(); } catch (e) {}
+  if (!isAdmin(ctx)) return skipNonAdmin(ctx); // dusre ka button — kuch nahi
+  const userId = ctx.from.id;
+  const p = clearPending.get(userId);
+  const hatao = () => ctx.editMessageReplyMarkup(undefined).catch(() => {});
+  if (!p || p.token !== token || p.step !== "confirm" || Date.now() > p.expiresAt) {
+    if (p && p.token === token) endClear(userId);
+    await hatao();
+    return tgRetry(() => ctx.reply("⌛ Ye button purana hai — kuch nahi hata. Dobara /clearsheet bhejo."));
+  }
+  endClear(userId); // ek hi baar chale (do baar dabane par dobara nahi)
+  await hatao();
+  if (kya === "no") return tgRetry(() => ctx.reply("❌ Radd kiya — kuch nahi hata."));
+  if (working || queue.length) {
+    return tgRetry(() => ctx.reply("⏳ Abhi pate Sheet me save ho rahe hai — kuch nahi hata. Thodi der baad dobara /clearsheet bhejo."));
+  }
+  let ab;
+  try {
+    ab = await countSheetRows();
+  } catch (e) {
+    return tgRetry(() => ctx.reply("⚠️ Sheet padh nahi paya — kuch nahi hata. (" + String(e && e.message).slice(0, 120) + ")"));
+  }
+  if (ab !== p.n) {
+    return tgRetry(() => ctx.reply(`⚠️ Ginti badal gayi (pehle ${p.n}, ab ${ab}) — kuch nahi hata. Dobara /clearsheet bhejo.`));
+  }
+  try {
+    await sheetsApi().spreadsheets.values.clear({ spreadsheetId: SHEET_ID, range: tabRange("A2:ZZ") });
+  } catch (e) {
+    return tgRetry(() => ctx.reply("⚠️ Hatane me dikkat — Sheet khol kar dekh lo. (" + String(e && e.message).slice(0, 120) + ")"));
+  }
+  console.log(`🧹 Sheet saaf: ${p.n} rows hataye (by ${userId})`);
+  return tgRetry(() => ctx.reply(`✅ ${p.n} पते हटाए। (ऊपर की हेडर लाइन बची है)`));
+}
+
+bot.command("clearsheet", startClear);
+bot.hears(/^\s*(?:शीट|sheet)\s*(?:साफ़|साफ|saaf|saf|खाली|khali)\s*(?:करो|karo)\s*$/i, startClear);
+bot.action(/^clr_(ok|no):([a-z0-9]+)$/, onClearButton);
+
 bot.on("text", (ctx) => {
   if (!isAdmin(ctx)) return skipNonAdmin(ctx);
+  if (handleClearReply(ctx)) return; // v10.5: /clearsheet ka pakka-number — address nahi
   const raw = ctx.message.text || "";
   if (raw.startsWith("/")) return; // commands ko chhodo
   if (!/\d/.test(raw) || raw.trim().split("\n").length < 2) return; // bakwas message skip
@@ -2311,7 +2485,7 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
 }
 
 const app = express();
-app.get("/", (req, res) => res.send("Serdiya Address Bot v10.3 chal raha hai ✅"));
+app.get("/", (req, res) => res.send("Serdiya Address Bot v10.5 chal raha hai ✅"));
 app.listen(process.env.PORT || 3000, () => console.log("Health server up"));
 
 // Crash protection — koi bhi unhandled error process ko band NAHI karega
@@ -2320,7 +2494,7 @@ process.on("uncaughtException", (e) => console.error("Uncaught exception:", e?.m
 
 initLearning(); // Launch se PEHLE — 409 deploy-overlap aaye to bhi learning zaroor chale
 bot.launch()
-  .then(() => console.log("🤖 Serdiya Address Bot v10.3 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
+  .then(() => console.log("🤖 Serdiya Address Bot v10.5 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
   .catch((e) => console.log("⚠️ Launch me dikkat (deploy overlap — apne aap theek ho jata hai):", e.message));
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));
