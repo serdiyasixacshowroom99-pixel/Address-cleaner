@@ -501,6 +501,8 @@ const PRODUCT_WORDS_SRC =
   "necklace|neckless|neklace|nekless|necklase|neclas|necles|choker|chokar|chokker|" +
   // v10.10: tevta/tevti (rajasthani gehna), comaset (combo set), barchlet (bracelet)
   "tevta|tevti|tevto|tewta|tewti|comaset|combaset|comboset|barchlet|brachlet|braslat|" +
+  // v10.11: ranihar (rani haar), aguti/ahuti (anguthi), baraslet/barshlet (bracelet), suidhaga (bali), nath (kamzor)
+  "ranihar|aguti|ahuti|baraslet|barshlet|suidhaga|nath|" +
   "nosepin|nathiya|anklet|payjeb|armlet|brooch|broch|hathphool|hathphul|" +
   "jewellery|jewelry|jwellery|ornament|item|items|maal|mal|watch";
 
@@ -532,7 +534,7 @@ const PRODUCT_ONLY_RE = new RegExp(`^(?:${PRODUCT_WORDS_SRC})\\.?$`, "i");
 //   Bali (tehsil, Pali), Payal (shahar, Punjab), Kada (Kaushambi), Kanthi (W.B.),
 //   Sikri (Fatehpur Sikri), Challa, Baras — in par line kabhi nahi hategi.
 const WEAK_PRODUCT_RE =
-  /^(?:set|combo|kombo|jodi|full|long|lung|lunag|loung|rani|sen|biti|iug|adda|aad|plate|plet|mala|har|baju|phool|phul|fool|ful|panel|finger|item|items|maal|mal|chokhar|china|chaina|bali|bhali|vali|kada|kade|kda|sikri|challa|chhalla|baras|kanti|kanthi|mangal|mangl|rakhi|rakhri|rakhdi|murki|murka|chan|chin|chen|payal|nathani)\.?$/i;
+  /^(?:set|combo|kombo|jodi|full|long|lung|lunag|loung|rani|sen|biti|iug|adda|aad|plate|plet|mala|har|baju|phool|phul|fool|ful|panel|finger|item|items|maal|mal|chokhar|china|chaina|bali|bhali|vali|kada|kade|kda|sikri|challa|chhalla|baras|kanti|kanthi|mangal|mangl|rakhi|rakhri|rakhdi|murki|murka|chan|chin|chen|payal|nathani|nath)\.?$/i; // v10.11: nath (naam "Bhola Nath" me bhi aata hai)
 const isStrongProduct = (t) => PRODUCT_ONLY_RE.test(t) && !WEAK_PRODUCT_RE.test(t);
 
 // Bharatiya gaon/shahar ke naam ke PICHHLE hisse. "Kanti KHERI", "Payal VIHAR",
@@ -604,8 +606,32 @@ function devToHinglish(text) {
     .replace(/(?<![\u0900-\u097F])दिल्ली(?![\u0900-\u097F])/g, "Delhi")
     .replace(/(?<![\u0900-\u097F])(?:एरिया|ऐरिया)(?![\u0900-\u097F])/g, "Area")
     .replace(/(?<![\u0900-\u097F])(?:बाज़ार|बाजार)(?![\u0900-\u097F])/g, "Bazar")
-    .replace(/(?<![\u0900-\u097F])(?:मोबाईल)(?![\u0900-\u097F])/g, "Mobile");
+    .replace(/(?<![\u0900-\u097F])(?:मोबाईल)(?![\u0900-\u097F])/g, "Mobile")
+    // v10.11: angrezi shabd jo Hindi me likhe the (Baipas, Phaiktri, Relve, Siti, Pablik, Haus...)
+    .replace(/(?<![\u0900-\u097F])(?:बाईपास|बायपास|बाइपास)(?![\u0900-\u097F])/g, "Bypass")
+    .replace(/(?<![\u0900-\u097F])(?:फैक्ट्री|फैक्टरी)(?![\u0900-\u097F])/g, "Factory")
+    .replace(/(?<![\u0900-\u097F])रेलवे(?![\u0900-\u097F])/g, "Railway")
+    .replace(/(?<![\u0900-\u097F])सिटी(?![\u0900-\u097F])/g, "City")
+    .replace(/(?<![\u0900-\u097F])क्लासिक(?![\u0900-\u097F])/g, "Classic")
+    .replace(/(?<![\u0900-\u097F])क्राउन(?![\u0900-\u097F])/g, "Crown")
+    .replace(/(?<![\u0900-\u097F])रिसोर्ट(?![\u0900-\u097F])/g, "Resort")
+    .replace(/(?<![\u0900-\u097F])पोस्ट\s*(?:ऑफिस|आफिस|ऑफ़िस)(?![\u0900-\u097F])/g, "Post Office")
+    .replace(/(?<![\u0900-\u097F])(?:ऑफिस|आफिस)(?![\u0900-\u097F])/g, "Office")
+    .replace(/(?<![\u0900-\u097F])हीरो(?![\u0900-\u097F])/g, "Hero")
+    .replace(/(?<![\u0900-\u097F])शोरूम(?![\u0900-\u097F])/g, "Showroom")
+    .replace(/(?<![\u0900-\u097F])पब्लिक(?![\u0900-\u097F])/g, "Public")
+    .replace(/(?<![\u0900-\u097F])फर्नीचर(?![\u0900-\u097F])/g, "Furniture")
+    .replace(/(?<![\u0900-\u097F])हाउस(?![\u0900-\u097F])/g, "House")
+    .replace(/(?<![\u0900-\u097F])(?:कंपलेक्स|कॉम्प्लेक्स|काम्प्लेक्स|कॉम्पलेक्स|कम्पलेक्स)(?![\u0900-\u097F])/g, "Complex")
+    .replace(/(?<![\u0900-\u097F])(?:इन्दौर|इंदौर)(?![\u0900-\u097F])/g, "Indore")
+    .replace(/(?<![\u0900-\u097F])उधमपुर(?![\u0900-\u097F])/g, "Udhampur")
+    .replace(/(?<![\u0900-\u097F])न्यू(?![\u0900-\u097F])/g, "New")
+    .replace(/(?<![\u0900-\u097F])टाउन(?![\u0900-\u097F])/g, "Town")
+    .replace(/(?<![\u0900-\u097F])मोहनपुर(?![\u0900-\u097F])/g, "Mohanpur")
+    .replace(/(?<![\u0900-\u097F])मोहनपुरा(?![\u0900-\u097F])/g, "Mohanpura")
+    .replace(/(?<![\u0900-\u097F])एसबीडी(?![\u0900-\u097F])/g, "SBD");
   if (!/[\u0900-\u097F]/.test(text)) return text;
+  text = text.replace(/[\u0958-\u095F]/g, (c) => c.normalize("NFD")); // v10.11: jude nukta akshar (ड़) alag karo
   const CONS = "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवळशषसहक़ख़ग़ज़ड़ढ़फ़य़";
   const MATRA = "ािीुूृेैोौॉॅ";
   const VOWEL = "अआइईउऊऋएऐओऔऑॲऍऎऒॠऌॡ";
@@ -619,7 +645,7 @@ function devToHinglish(text) {
       if (CONS.includes(c)) {
         const s = { c: DEV_MAP[c] || "", v: "a", nasal: false, inherent: true };
         let j = i + 1;
-        if (ch[j] === "़") j++; // nukta
+        if (ch[j] === "़") { j++; i = j - 1; } // nukta (v10.11: nukta ko bhi kha lo, warna akhir me faltu "a" judta tha — "Pipada")
         if (ch[j] === "्") { s.v = ""; s.inherent = false; i = j; }
         else if (MATRA.includes(ch[j])) { s.v = DEV_MAP[ch[j]] || ""; s.inherent = false; i = j; }
         // anusvara / chandrabindu vowel ke BAAD aata hai
@@ -673,8 +699,13 @@ function titleCaseHinglish(text) {
     .join("\n");
 }
 
+// v10.11: Greek/Russian ke hamshakal akshar ("Kulamani Ναiκ") → angrezi
+const LOOKALIKE = { "Α":"A","Β":"B","Ε":"E","Ζ":"Z","Η":"H","Ι":"I","Κ":"K","Μ":"M","Ν":"N","Ο":"O","Ρ":"P","Τ":"T","Υ":"Y","Χ":"X",
+  "α":"a","ε":"e","ι":"i","κ":"k","ν":"v","ο":"o","ρ":"p","τ":"t","υ":"u","χ":"x",
+  "А":"A","В":"B","Е":"E","К":"K","М":"M","Н":"H","О":"O","Р":"P","С":"C","Т":"T","Х":"X",
+  "а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i" };
 function normalizeRaw(raw) {
-  let t = raw;
+  let t = raw.replace(/[\u0370-\u03FF\u0400-\u04FF]/g, (c) => LOOKALIKE[c] || c);
 
   // --- PHONE: space se toota number jodo ---
   t = t.replace(/(?<!\d)((?:\+?91[\s-]?)?[6-9]\d{4})\s+(\d{5})(?!\d)/g, (m, a, b) => a.replace(/\s/g, "") + b);
@@ -1169,7 +1200,7 @@ function regexParse(rawText) {
     __li++;
     // --- JUNK LINES HATAO ---
     if (/🔔|order book|@serdiya/i.test(l)) continue;                        // boilerplate
-    if (/^(from|form|forum|frm|fram|frome|froam|farom|frim)\b\s*[.:\-]?\s*(?:\S|$)/i.test(l)) continue; // From X / Form.Dharmi / Forum khetaram / FROM - X / akela "From" / "Frim:X" (v10.4)
+    if (/^(from|form|forum|frm|fram|frome|froam|farom|frim|hrom)\b\s*[.:\-]?\s*(?:\S|$)/i.test(l)) continue; // From X / Form.Dharmi / Forum khetaram / FROM - X / akela "From" / "Frim:X" (v10.4)
     if (/^[👤📦🚚💰]|शिपिंग|\bORD\s*#|\(ID:\s*\d+\)/iu.test(l)) continue;     // Margin bot footer
     // v10.4: Margin bot ki product line "1pis Chain" / "2pis Ring — साइज 26" / "1pis ब्रेसलेट" / "1pis ओम (FREE)".
     //        Ginti + pis/pcs se shuru line PATA nahi hoti. Address-shabd / pincode / phone ho to mat hatao.
@@ -1190,6 +1221,17 @@ function regexParse(rawText) {
     if (out.length > 0 && /^["'“”]+[^"'“”]*["'“”]+$/.test(l)) l = l.replace(/["'“”]/g, "").trim();
     // v10.10: dukan ke board ka vivaran ("• सेवाएं: ...", "उल्लिखित ब्रांड: Samsung, LG") — pata nahi
     if (out.length > 0 && /^[\s•●▪◦‣·*]*(?:सेवाएं|सेवाए|सेवायें|(?:उल्लिखित\s*)?ब्रांड|उल्लिखित|services?|brands?)\s*[:\-]/iu.test(l) && !/\d{6}/.test(l)) continue;
+    // v10.11: "FROMVENARAM" (From naam se chipka) — COD ke baad ek hi shabd
+    if (out.some((x) => /^COD\s/.test(x)) && /^(?:from|form)[a-z]{4,}\.?$/i.test(l) && !ADDRESS_HINT_RE.test(l)) continue;
+    // v10.11: "Chai" (Chain ki galti) — COD ke baad akela shabd (chai ki dukan ka pata kabhi akela "Chai" nahi hota)
+    if (out.some((x) => /^COD\s/.test(x)) && /^chai\.?$/i.test(l)) continue;
+    // v10.11: "Selected" / "OK" / "Done" — akela bhara hua shabd, pata nahi
+    if (out.length > 0 && /^(?:selected|select|ok|okay|done|confirm|confirmed)\.?$/i.test(l)) continue;
+    // v10.11: "Non transparent packing 🚨" — packing ka note, pata nahi
+    //          (ye note Sheet ke Note column me jata hai — packingNote() dekho)
+    if (out.length > 0 && !/\d/.test(l) && l.split(/\s+/).length <= 8 && !ADDRESS_HINT_RE.test(l) &&
+        (/\b(?:non[\s-]*transparent|transparent)\b/i.test(l) ||
+         (out.some((x) => /^COD\s/.test(x)) && /\b(?:packing|packaging)\b/i.test(l)))) continue;
     // v10.9: "Speed post" — bhejne ka tarika, pata nahi
     if (out.length > 0 && /^speed\s*post\.?$/i.test(l)) continue;
     // v10.8: "Product: kda" / "Product - chain" — label khud bata raha hai ki ye product hai
@@ -1210,7 +1252,8 @@ function regexParse(rawText) {
       // PAKKE product se shuru → hatao. KAMZOR se shuru → tabhi hatao jab line
       // JAGAH jaisi na lage ("Rani Hot" hatega, "Kanti Kheri" bachega).
       if (out.length > 0 && PRODUCT_LINE_RE.test(l) && !ADDRESS_HINT_RE.test(l) &&
-          (isStrongProduct(w1) || !looksLikePlace(l))) continue;
+          (isStrongProduct(w1) || !looksLikePlace(l)) &&
+          !(/^nath$/i.test(w1) && l.trim().split(/\s+/).length > 1)) continue; // v10.11: "Nath Dwara" (Nathdwara shahar) — sirf akela "Nath" product hai
     }
     // कड़ा / चेन / अंगूठी jaisi Devanagari product line — lekin line me koi
     // ADDRESS-shabd ho ("चूड़ी बाजार", "माला रोड", "सेट नगर") to wo PATA hai, mat hatao.
@@ -1356,10 +1399,37 @@ function regexParse(rawText) {
     if (out.length > 0 && !/\d/.test(l)) {
       const norm = l.replace(/[^\p{L}\p{N}@_\s]/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
       if (norm && senderNames.some((n) => n === norm || (norm.length > 5 && n.includes(norm)))) continue;
+      // v10.11: "Dudaram legha" (footer: "Dudaram Dudaram") — COD ke baad, pehla shabd footer ke naam ka shabd
+      const w0 = norm.split(" ")[0] || "";
+      if (out.some((x) => /^COD\s/.test(x)) && norm.split(" ").length <= 3 && w0.length >= 5 && !ADDRESS_HINT_RE.test(l) &&
+          senderNames.some((n) => n.split(" ").includes(w0))) continue;
     }
 
     // --- "ADDRESS:" jaisa prefix hatao (baaki labels PO:/Post:/Dist:/CITY: rakho) ---
     l = l.replace(/^(?:address|adress|addres|add)\s*[;:\-–—]\s*/i, "");
+    // v10.11: "Pura address ..." / "Address old AB road" / "AD-AIIMS ROAD" / "22/207 address"
+    l = l.replace(/^(?:pura|poora|pure|full|complete)\s+(?:address|adress|pata)\s*[:\-–—]?\s*/i, "");
+    if (out.length > 0) l = l.replace(/^(?:address|adress)\s+(?=\p{L}{2})/iu, "");
+    if (out.length > 0) l = l.replace(/^ad\s*[-:]\s*(?=\p{L}{2})/iu, "");
+    if (out.length > 0 && /\d/.test(l)) l = l.replace(/\s+(?:address|adress)\s*$/i, "");
+    // v10.11: "SHOP NAME: X" / "Company Name X" → sirf naam
+    //          (bina colon wala "Shop Name Shri Jagdamba, ..." JAISA HAI — label hatne par naam aage nakal samajh kar kat jata tha)
+    if (out.length > 0) l = l.replace(/^(?:(?:shop|firm|company|dukan|dukaan)\s*name\s*[:\-–—]\s*|company\s+name\s+)(?=\p{L})/iu, "");
+    // v10.11: typo labels — "STAD PUNJAB" → STATE, "DEST PATNA" → DIST, "P/0:" → PO:, "Po..Amravati" → PO
+    if (out.length > 0) l = l.replace(/^stad\b/i, (m) => (m === m.toUpperCase() ? "STATE" : "State"));
+    if (out.length > 0) l = l.replace(/^dest\b/i, (m) => (m === m.toUpperCase() ? "DIST" : "Dist"));
+    if (out.length > 0) l = l.replace(/^p\s*\/\s*0\s*[:\-–—]?\s*(?=\p{L})/iu, "PO: ");
+    if (out.length > 0) l = l.replace(/^p\.?\s*o\.{2,}\s*(?=\p{L})/iu, "PO ");
+    // v10.11: "डाक घर): davkharnagar" (aadha bracket wala label) → "PO davkharnagar"
+    l = l.replace(/^डाक\s*घर\s*\)?\s*[:\-–—]\s*/u, "PO ");
+    // v10.11: "HOUSE NUMBER IS SECTON A" → "SECTON A"
+    l = l.replace(/\b(?:house|h)\s*(?:number|no\.?)\s+(?:is|hai)\s+(?=\p{L})/iu, "");
+    // v10.11: "Rajasthanराजस्थान" — wahi shabd Hindi me chipka → Hindi wala hatao
+    //          (dono ke vyanjan ek jaise ho tabhi — "Rampurरामगढ़" jaise alag naam mat chhedo)
+    {
+      const sk = (t) => t.toLowerCase().replace(/[^a-z]/g, "").replace(/[aeiouyh]/g, "").replace(/w/g, "v").replace(/(.)\1+/g, "$1");
+      l = l.replace(/([A-Za-z]{4,})([\u0900-\u097F]{3,})/g, (m, a, b) => (sk(devToHinglish(b)) === sk(a) ? a : m));
+    }
     // v10.10: "Address.Ansoya" / "पता - नरम" / "• पता: 3240" / "http://H.No. 201"
     l = l.replace(/^[\s•●▪◦‣·*]+/u, "");
     l = l.replace(/^(?:address|adress|addres)\s*\.\s*(?=\p{L})/iu, "");
@@ -1376,12 +1446,12 @@ function regexParse(rawText) {
     if (out.length > 0 && /\)\s*$/.test(l) && !l.includes("(")) l = l.replace(/\s*\)\s*$/, "");
 
     // --- "Naam / Name / नाम / नेम" label naam ki line se hatao ("Naam khuman Singh" → "khuman Singh") ---
-    l = l.replace(/^(naam|name|नाम|नेम)\s*[.:\-–—]?\s+(?=\S)/i, "");
+    l = l.replace(/^(naam|name|नाम|नेम)\s*(?:[.:\-–—]\s*|\s+)(?=\S)/i, ""); // v10.11: "Name:gangadyal" bhi
 
     // --- Pincode line: "Pin code" / "PIN COAD" / "Pin cold" / "Pin -" / "PIN:" / "पिन कोड" → sirf "581329" ---
     // Sirf ASLI pincode-label: pin / pincode / pin code / pin coad / pin cold / pin kod / पिन कोड
     // (pehle "p[i1]n[a-z\s.]*" tha jo "PATHANKOT" jaise shahar bhi kha jata tha)
-    const pinM = l.match(/^(?:p[i1]n\.?\s*(?:code|coad|cold|kod|cod|no\.?|number)?|पिन\s*कोड|पिन)\s*[:\-–—]?\s*(\d{6})\s*$/i);
+    const pinM = l.match(/^(?:p[i1]n\.?\s*(?:code|coad|cold|kod|cod|no\.?|number)?|पिन\s*कोड|पिन)\s*[:\-–—]?\s*(?:(?:hai|he)\s+)?(\d{6})\s*$/i); // v10.11: "Pin code hai 758030"
     if (pinM) { out.push(pinM[1]); continue; }
     if (/^(?:p[i1]n\.?\s*(?:code|coad|cold|kod|cod|no\.?|number)?|पिन\s*कोड|पिन)\s*[:\-–—]?\s*$/i.test(l)) continue; // khali "Pin code" label
 
@@ -1413,7 +1483,8 @@ function regexParse(rawText) {
       // Mixed line (jaise "9950535752 Omprakash ...") — phone alag line pe, baaki text apni jagah
       const rest = l.replace(PHONE_RE, "").replace(/\s{2,}/g, " ").replace(/^[\s,\-–—=+]+|[\s,\-–—=+]+$/g, ""); // v10.10: "9009731445=7869878843" ka "=" bhi
       out.push(...nums);
-      if (rest && /[\p{L}\p{N}]/u.test(rest)) out.push(rest); // v10.4: akela "." line mat banao
+      if (rest && /[\p{L}\p{N}]/u.test(rest) && // v10.4: akela "." line mat banao
+          !/^(?:alternate|alternative|alt|other|mobile|mob|mo|m|ph|phone|contact|whatsapp|wp|call|no|number)\.?\s*(?:no\.?|number|mobile)?\.?\s*[:.\-–—]*$/i.test(rest)) out.push(rest); // v10.11: "Alternate:" / "M:" label
       continue;
     }
 
@@ -1445,7 +1516,8 @@ function regexParse(rawText) {
     // "No." tabhi hatao jab uske aage koi number NA ho.
     // "House No.:32" / "Plot No. - 5" / "Shop No:12" — sab me No. bacha rehna chahiye
     l = l.replace(/\bNo\b\.?/gi, (m, off, whole) =>
-      /^\s*[:\-–—.,]?\s*\S*\d/.test(whole.slice(off + m.length)) || /\d\s*$/.test(whole.slice(0, off)) ? m : " " // v10.7: "OR-410", "W/3H/35" bhi number hai; v10.10: "7 no gali" bhi
+      /^\s*[:\-–—.,]?\s*\S*\d/.test(whole.slice(off + m.length)) || /\d\s*$/.test(whole.slice(0, off)) ||
+      (m === "No" && /\b(?:near|nr|opp|opposite|behind)\s+$/i.test(whole.slice(0, off)) && /^\s+[A-Z]/.test(whole.slice(off + m.length))) ? m : " " // v10.11: "Near No Limit gym" (naam); v10.7: "OR-410", "W/3H/35" bhi number hai; v10.10: "7 no gali" bhi
     );
     // Extra spaces / shuru-aakhir ke symbols saaf karo
     l = l.replace(/\s{2,}/g, " ").replace(/^[\s,.:\-–—]+/g, "");
@@ -1474,6 +1546,11 @@ function regexParse(rawText) {
       //    SIRF tab hataao jab wo akeli ho aur address structure me fit na baithe
       //    (Note: ye risky hai, isliye sirf 2-3 akshar wali pure-alpha line jo COD/pin/phone ke aas-paas ho)
 
+      // v10.11: "Uttar Pradesh Uttar Pradesh" / "Rewa, Rewa Madhya Pradesh" — turant dohraya shabd (sirf angrezi)
+      //     ("New Delhi, Delhi" — pehla "Delhi" bade naam ka hissa hai aur doosra rajya, use mat chhedo)
+      if (!isName) l = l.replace(/(?<![A-Za-z])([A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){0,2})[\s,]+\1(?![A-Za-z])/gi, (m, w, off, whole) =>
+        (/[A-Za-z]\s+$/.test(whole.slice(0, off)) && /,/.test(m) && ALL_STATES.some((st) => st.toLowerCase() === w.toLowerCase())) ||
+        (!/\s/.test(w) && ADDRESS_HINT_RE.test(w)) ? m : w); // "Wali Gali, Gali No 15" — akela pate-shabd (gali/road/nagar) mat jodo
       // 2b) EK HI LINE ke andar wahi shabd baar-baar: "Indore, Indore, Indore" -> "Indore"
       //     (label ke baad wala hissa hi dekha jata hai, taaki "PO: Sonipat" safe rahe)
       if (!isName && /[,\/]/.test(l)) {
@@ -1642,7 +1719,7 @@ function regexParse(rawText) {
     const isAddr = (l) => !/^COD\b/i.test(l) && !/^\d{6}$/.test(l) && !/^[6-9]\d{9}$/.test(l) && !/^\d+\s*g$/i.test(l) && !/^PPD$/i.test(l);
     for (let i = out.length - 1; i >= 1; i--) {
       const l = out[i].trim();
-      if (!isAddr(l) || /\d/.test(l) || l.split(/\s+/).length > 3 || !/\p{L}{3}/u.test(l)) continue;
+      if (!isAddr(l) || /\d/.test(l) || l.split(/\s+/).length > 3 || !/[\p{L}\p{M}]{3}/u.test(l)) continue; // v10.11: Hindi shabd (matra ke saath) bhi
       if (out.some((o, j) => j !== i && j >= 1 && isAddr(o) &&
           (o.trim().length > l.length || (j < i && o.trim().toLowerCase() === l.toLowerCase())) && dupInside(l, o))) out.splice(i, 1);
     }
@@ -1662,6 +1739,10 @@ function regexParse(rawText) {
         out.splice(i, 2, lab + " " + out[i + 1]);
       }
     }
+  }
+  // v10.11: jo label line ab bhi AKELI bachi ("PO" pincode nikalne ke baad, khali "Post Office") → hatao
+  for (let i = out.length - 1; i >= 1; i--) {
+    if (/^(?:v\.?\s*p\.?\s*o|vpo|p\.?\s*o|post|post\s*office|vill|village|teh|tehsil|tahsil|dist|distt|district|jila|zila|state|city|address|add|pin|pin\s*code|pincode)\.*\s*[:\-–—]?\s*$/i.test(out[i])) out.splice(i, 1);
   }
   // v10.9: pincode hatne ke baad bacha khali "No.," ("Rajasthan pin code nombar 312001, Chittorgarh")
   for (let i = 1; i < out.length; i++) if (!/^COD\b/i.test(out[i])) out[i] = out[i].replace(/\s+No\.\s*,/g, ",");
@@ -1754,13 +1835,15 @@ function fitAddress(text, limit = ADDR_LIMIT) {
     [/\b(?:post\s*off?ice|post|p\.?\s*o\.?)\s*[:\-–—]\s*/gi, "PO "],
     // v10.7: "Landmark in the village: Gandhi Chowk" → "Gandhi Chowk"
     [/\b(?:landmark|land\s*mark)\s+(?:in|of)\s+(?:the\s+)?(?:village|gaon|area)\s*[:\-–—]\s*/gi, ""],
-    [/\b(?:village|vill|gram|gaon)\s*(?:\/\s*(?:city|town|area)\s*)?\/?\s*[:\-–—]\s*/gi, "Vill "], // v10.4: "Village/City:", v10.7: "Village/Area:" bhi
+    [/\bhouse\s*\/\s*(?:area|locality)\s*[:\-–—]\s*/gi, ""], // v10.11: "House/Area: Sonarbhat Lane"
+    [/\b(?:village|vill|gram|gaon)\s*(?:\/\s*(?:city|town|area|locality)\s*)?\/?\s*[:\-–—]\s*/gi, "Vill "], // v10.11: "Village/Locality:" bhi // v10.4: "Village/City:", v10.7: "Village/Area:" bhi
     // v10.7: "Tehsil / Taluka:" aur "Tehsil (Sub-district):" → ek hi "Teh "
     [/\b(?:tehsil|tahsil|taluka|taluk|teh)\s*(?:\/\s*(?:mandal|taluka|taluk|tehsil|tahsil))?\s*(?:\(\s*sub[\s-]*district\s*\))?\s*[:\-–—]\s*/gi, "Teh "],
     [/\b(?:district|distt?)\s*[:\-–—]\s*/gi, "Dist "],
     [/\b(?:state|city|town|landmark|land\s*mark|area|locality|colony\s*\/\s*area)\s*(?:\/\s*\w+)?\s*[:\-–—.]\s*/gi, ""],
     [/\bfamous\s*place\s*[:\-–—.]\s*/gi, ""], // v10.10
-    [/\b(house|plot|flat|shop|ward|room|gali|street|survey)\s*(?:\/\s*\w+)?\s*no\.?\s*[:\-–—.]*\s*(?=\S)/gi, (m, w) => w + " "], // v10.9: "No...113" ke dots bhi
+    [/(^|,\s*)road\s*:\s*/gi, "$1"], // v10.11: "Road: Pilerni Industrial Road" (sirf colon — "Road-12" asli gali hai)
+    [/\b(house|plot|flat|shop|ward|room|gali|street|survey|building|bldg|door)\s*(?:\/\s*\w+)?\s*no\.?\s*[:\-–—.]*\s*(?=\S)/gi, (m, w) => w + " "], // v10.9: "No...113" ke dots bhi
     // Bina colon ke label: "Post Office Jogeshwari", "District Wardha", "Village Khapri"
     // (aage road/marg/nagar ho to mat chhedo — "Village Road" naam bach jaye)
     [/(^|,\s*)post\s*off?ice\s+(?!(?:rd|road|marg|ngr|nagar)\b)/gi, "$1PO "],
@@ -1975,7 +2058,7 @@ function fitAddress(text, limit = ADDR_LIMIT) {
     [/\bstation\b/gi, "Stn"],
     [/\bhospital\b/gi, "Hosp"],
     [/\bmarket\b/gi, "Mkt"],
-    [/\bcross(?:ing)?\b/gi, "Crsg"],
+    [/\bcrossing\b/gi, "Crsg"], // v10.11: "4 cross" (Bangalore ki gali) mat chhedo
   ];
   for (const [re, to] of WORD) {
     if (done()) break;
@@ -1994,13 +2077,16 @@ function fitAddress(text, limit = ADDR_LIMIT) {
 // v10.9: chhoti line "t" doosri line "o" me poori likhi hai? Sirf tab nakal jab "o" me naam ke baad
 //        kuch na ho ya sirf label (Dist/Teh/PO) ho. "Jaipur" ≠ "Jaipur Road", "Hanumangarh" ≠ "Hanumangarh Town".
 function dupInside(t, o) {
-  const nm = (l) => " " + l.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+  const nm = (l) => " " + l.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim() + " "; // v10.11: Hindi matra (\p{M}) bhi shabd ka hissa
   const T = nm(t), O = nm(o);
   let at = O.indexOf(T);
   while (at !== -1) {
     const next = O.slice(at + T.length).split(" ")[0] || "";
     // aage kuch nahi, ya agla shabd sirf label hai (Dist/Teh/PO...) → wahi naam dobara hai
     if (!next || /^(?:po|post|vpo|vill|village|teh|tehsil|tahsil|dist|district|state|pin|via)$/.test(next)) return true;
+    // v10.11: "Mustafabad Khurd" / "Mustafabad Khurd, Uttar Pradesh" — aage sirf rajya ka naam
+    const restS = O.slice(at + T.length).trim();
+    if (restS && ALL_STATES.some((st) => st.toLowerCase().replace(/[^a-z]+/g, " ").trim() === restS)) return true;
     at = O.indexOf(T, at + 1);
   }
   return false;
@@ -2189,7 +2275,7 @@ async function appendRowsToSheet(entries) {
 // ============================================================
 bot.start((ctx) =>
   ctx.reply(
-    "🙏 Serdiya Address Bot v10.10 (Auto-Save)\n\n" +
+    "🙏 Serdiya Address Bot v10.11 (Auto-Save)\n\n" +
       "Bas address bhej do (TEXT ya PHOTO 📷) — main khud clean karke SEEDHA Sheet me daal dunga.\n\n" +
       "Jawab sirf tab aayega jab:\n" +
       "🚫 PPD parcel ho (save nahi hoga)\n" +
@@ -2624,7 +2710,7 @@ async function handleFile(ctx, doc) {
         /phone|pincode|COD amount|MISSING|NAHI mila|nahi mila/i.test(e)
       );
       await appendOneRow(raw, r.cleaned, hard.length ? "CHECK" : "OK",
-        hard.join(" | ").substring(0, 400));
+        [...hard, packingNote(raw)].filter(Boolean).join(" | ").substring(0, 400)); // v10.11: packing note bhi
       saved++;
       if (hard.length) check++;
     } catch (e) {
@@ -2668,6 +2754,13 @@ async function handleFile(ctx, doc) {
 // ============================================================
 //  SAAF ADDRESS ko Sheet me daalo aur (zarurat ho to) jawab do
 // ============================================================
+// v10.11: packing ka note ("Non transparent packing") pate se hat jata hai — isliye Sheet ke Note column me likho
+function packingNote(raw) {
+  const l = String(raw || "").split("\n").map((s) => s.trim()).find((s) =>
+    /\b(?:non[\s-]*transparent|transparent|packing|packaging)\b/i.test(s) && !/\d/.test(s) && !ADDRESS_HINT_RE.test(s));
+  return l ? "📦 Packing: " + l.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").trim().substring(0, 80) : "";
+}
+
 async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
   // ---------- STEP 4: Sheet me SEEDHA save ----------
   // NOTE (v7.2): India Post pincode-milaan poori tarah BAND.
@@ -2676,7 +2769,7 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
     /phone|pincode|COD amount|MISSING|NAHI mila|nahi mila/i.test(e)
   );
   const status = hardErrors.length ? "CHECK" : "OK";
-  const note = hardErrors.join(" | ").substring(0, 400);
+  const note = [...hardErrors, packingNote(raw)].filter(Boolean).join(" | ").substring(0, 400); // v10.11: packing note bhi
 
   try {
     await appendOneRow(raw, cleaned, status, note);
@@ -2703,7 +2796,7 @@ async function saveAndReply(ctx, raw, cleaned, errors, replyTo) {
 }
 
 const app = express();
-app.get("/", (req, res) => res.send("Serdiya Address Bot v10.10 chal raha hai ✅"));
+app.get("/", (req, res) => res.send("Serdiya Address Bot v10.11 chal raha hai ✅"));
 app.listen(process.env.PORT || 3000, () => console.log("Health server up"));
 
 // Crash protection — koi bhi unhandled error process ko band NAHI karega
@@ -2712,7 +2805,7 @@ process.on("uncaughtException", (e) => console.error("Uncaught exception:", e?.m
 
 initLearning(); // Launch se PEHLE — 409 deploy-overlap aaye to bhi learning zaroor chale
 bot.launch()
-  .then(() => console.log("🤖 Serdiya Address Bot v10.10 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
+  .then(() => console.log("🤖 Serdiya Address Bot v10.11 MASTER LIVE — Auto-Save + Hinglish + anti-hallucination"))
   .catch((e) => console.log("⚠️ Launch me dikkat (deploy overlap — apne aap theek ho jata hai):", e.message));
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));
